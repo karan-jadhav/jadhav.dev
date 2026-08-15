@@ -1,4 +1,4 @@
-import { ManualHeader } from "@/components/ManualHeader";
+import { SiteHeader } from "@/components/SiteHeader";
 import { allPosts } from "contentlayer/generated";
 import { compareDesc } from "date-fns";
 import type { Metadata } from "next";
@@ -8,7 +8,7 @@ import { ViewTransition } from "react";
 export const dynamic = "force-static";
 
 const description =
-  "Benchmark-driven notes on databases, Python, distributed systems, vector search, and performance.";
+  "Notes from building and benchmarking backend and data systems.";
 
 export const metadata: Metadata = {
   title: "Backend Engineering Blog",
@@ -74,105 +74,80 @@ export default function BlogPage() {
   };
 
   return (
-    <div className="manual-site">
+    <div className="writing-site">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(blogJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <ManualHeader />
+      <SiteHeader />
 
-      <main className="manual-document">
-        <div className="manual-titlebar" aria-hidden="true">
-          <span>NOTES(7)</span>
-          <span>Karan&apos;s Manual</span>
-          <span>NOTES(7)</span>
-        </div>
-        <p className="manual-command">ls -lt ~/notes</p>
-
-        <header className="manual-section notes-intro">
-          <span className="manual-section__label">Name</span>
-          <div className="manual-section__body notes-name">
-            <h1>
-              field notes <span>- the things I measured</span>
-            </h1>
+      <main className="writing-index">
+        <header className="writing-index__intro">
+          <div>
+            <h1>Technical notes</h1>
+          </div>
+          <div className="writing-index__summary">
             <p>{description}</p>
-            <div className="notes-count">
-              {posts.length} published {posts.length === 1 ? "entry" : "entries"}
-            </div>
+            <span>
+              {posts.length} published {posts.length === 1 ? "note" : "notes"}
+            </span>
           </div>
         </header>
 
-        <section className="manual-section" aria-labelledby="archive-heading">
-          <h2 className="manual-section__label" id="archive-heading">
-            Archive
+        <section className="writing-archive" aria-labelledby="archive-heading">
+          <h2 id="archive-heading" className="sr-only">
+            All notes
           </h2>
-          <div className="manual-section__body notes-index">
-            {posts.length === 0 ? (
-              <p className="notes-empty">No notes found.</p>
-            ) : (
-              posts.map((post) => (
-                <article className="notes-entry" key={post.slug}>
-                  <Link href={post.url} className="notes-entry__link">
-                    <time className="notes-entry__date" dateTime={post.date}>
-                      {new Date(post.date).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "2-digit",
-                      })}
-                    </time>
-                    <div>
-                      <ViewTransition
-                        name={`blog-title-${post.slug.replaceAll("/", "-")}`}
-                      >
-                        <h2>{post.title}</h2>
-                      </ViewTransition>
-                      <ViewTransition
-                        name={`blog-description-${post.slug.replaceAll("/", "-")}`}
-                        share="text-morph"
-                        default="none"
-                      >
-                        <p className="notes-entry__description">
-                          {post.description}
-                        </p>
-                      </ViewTransition>
-                    </div>
-                    <div className="notes-entry__meta">
-                      <span>{post.readingTime} min read</span>
-                      {post.tags && post.tags.length > 0 && (
-                        <div className="notes-entry__tags" aria-label="Tags">
-                          {post.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                </article>
-              ))
-            )}
-          </div>
+          {posts.length === 0 ? (
+            <p className="writing-empty">No notes published yet.</p>
+          ) : (
+            posts.map((post) => (
+              <article key={post.slug}>
+                <Link href={post.url}>
+                  <time dateTime={post.date}>
+                    {new Date(post.date).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "short",
+                      day: "2-digit",
+                    })}
+                  </time>
+                  <div className="writing-archive__content">
+                    <ViewTransition
+                      name={`blog-title-${post.slug.replaceAll("/", "-")}`}
+                    >
+                      <h2>{post.title}</h2>
+                    </ViewTransition>
+                    <ViewTransition
+                      name={`blog-description-${post.slug.replaceAll("/", "-")}`}
+                      share="text-morph"
+                      default="none"
+                    >
+                      <p>{post.description}</p>
+                    </ViewTransition>
+                    {post.tags && post.tags.length > 0 && (
+                      <ul aria-label="Tags">
+                        {post.tags.map((tag) => (
+                          <li key={tag}>{tag}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <span>{post.readingTime} min</span>
+                </Link>
+              </article>
+            ))
+          )}
         </section>
 
-        <section className="manual-section" aria-labelledby="author-heading">
-          <h2 className="manual-section__label" id="author-heading">
-            Author
-          </h2>
-          <div className="manual-section__body manual-copy">
-            <p>
-              Written by <Link href="/">Karan Jadhav</Link>, a backend engineer
-              interested in databases, distributed processing, and finding the
-              real bottleneck. Questions or corrections are welcome at{" "}
-              <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>.
-            </p>
-          </div>
-        </section>
-
-        <footer className="manual-footer">
-          <span>NOTES(7)</span>
-          <span>August 2026</span>
-          <span>NOTES(7)</span>
+        <footer className="writing-footer">
+          <p>
+            Written by <Link href="/">Karan Jadhav</Link>. Questions and
+            corrections are welcome at{" "}
+            <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>.
+          </p>
+          <Link href="/">Back to profile</Link>
         </footer>
       </main>
     </div>

@@ -1,5 +1,5 @@
 import { Mdx } from "@/components/mdx-components";
-import { ManualHeader } from "@/components/ManualHeader";
+import { SiteHeader } from "@/components/SiteHeader";
 import { allPosts } from "contentlayer/generated";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -196,7 +196,7 @@ export default async function PostPage({ params }: PostPageProps) {
   });
 
   return (
-    <div className="manual-site">
+    <div className="writing-site">
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: safe
@@ -204,32 +204,24 @@ export default async function PostPage({ params }: PostPageProps) {
           __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <ManualHeader />
+      <SiteHeader />
 
       <main className="article-document">
-        <div className="manual-titlebar" aria-hidden="true">
-          <span>NOTE(7)</span>
-          <span>Karan&apos;s Manual</span>
-          <span>NOTE(7)</span>
-        </div>
-
         <nav aria-label="Breadcrumb" className="article-breadcrumb">
           <ol>
             <li>
-              <Link href="/">~</Link>
+              <Link href="/">Karan Jadhav</Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href="/blog">notes</Link>
+              <Link href="/blog">Writing</Link>
             </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">{post.slug.split("/").at(-1)}</li>
           </ol>
         </nav>
 
         <article>
           <header className="article-header">
-            <div className="article-header__kind">Technical note</div>
+            <div className="article-header__kind">Backend engineering note</div>
             <ViewTransition
               name={`blog-title-${post.slug.replaceAll("/", "-")}`}
             >
@@ -244,42 +236,30 @@ export default async function PostPage({ params }: PostPageProps) {
             </ViewTransition>
             <div className="article-byline">
               <span>
-                by <strong>Karan Jadhav</strong>
+                By <strong>Karan Jadhav</strong>
               </span>
               <time dateTime={post.date}>
-                published <strong>{publishedLabel}</strong>
+                <strong>{publishedLabel}</strong>
               </time>
               {post.updated && post.updated !== post.date && (
                 <time dateTime={post.updated}>
-                  updated <strong>{modifiedLabel}</strong>
+                  Updated <strong>{modifiedLabel}</strong>
                 </time>
               )}
               <span>
                 <strong>{post.readingTime} min read</strong>
               </span>
             </div>
+            {post.tags.length > 0 && (
+              <ul className="article-tags" aria-label="Tags">
+                {post.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
           </header>
 
           <div className="article-layout">
-            <aside className="article-aside" aria-label="Article information">
-              <p>
-                <strong>File</strong>
-                {post.slug.split("/").at(-1)}.md
-              </p>
-              <p>
-                <strong>Last modified</strong>
-                <time dateTime={modifiedDate}>{modifiedLabel}</time>
-              </p>
-              <div>
-                <strong>Tags</strong>
-                <div className="article-tags">
-                  {post.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              </div>
-            </aside>
-
             <div className="article-body">
               <Mdx code={post.body.code} />
             </div>
@@ -287,13 +267,13 @@ export default async function PostPage({ params }: PostPageProps) {
 
           {relatedPosts.length > 0 && (
             <aside className="article-related" aria-labelledby="related-heading">
-              <h2 id="related-heading">See also</h2>
+              <h2 id="related-heading">Related notes</h2>
               <ul>
                 {relatedPosts.map((relatedPost) => (
                   <li key={relatedPost.slug}>
                     <Link href={relatedPost.url}>
                       <span>{relatedPost.title}</span>
-                      <span>read({relatedPost.readingTime}m) →</span>
+                      <span>{relatedPost.readingTime} min →</span>
                     </Link>
                   </li>
                 ))}
@@ -303,7 +283,7 @@ export default async function PostPage({ params }: PostPageProps) {
         </article>
 
         <footer className="article-footer">
-          <Link href="/blog">← notes(7)</Link>
+          <Link href="/blog">← All writing</Link>
           <span>
             Questions or corrections?{" "}
             <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>

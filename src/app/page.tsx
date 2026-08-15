@@ -1,4 +1,4 @@
-import { ManualHeader } from "@/components/ManualHeader";
+import { SiteHeader } from "@/components/SiteHeader";
 import { allPosts } from "contentlayer/generated";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,6 +48,60 @@ const profileJsonLd = {
   },
 };
 
+const expertise = [
+  {
+    title: "Backend engineering",
+    description:
+      "Designing clear, tested APIs and services that remain understandable as the product grows.",
+    tools: "Python · Django · FastAPI · Rust · Axum",
+  },
+  {
+    title: "Data systems",
+    description:
+      "Making large geospatial and analytical datasets practical to ingest, index, query, and maintain.",
+    tools: "PostgreSQL · PostGIS · Redis · DuckDB · SQL",
+  },
+  {
+    title: "Distributed processing",
+    description:
+      "Building queues and worker pipelines with deliberate retry, scheduling, and failure-recovery behavior.",
+    tools: "AWS SQS · Dask · workers · job orchestration",
+  },
+  {
+    title: "Production ownership",
+    description:
+      "Taking work from an ambiguous requirement through delivery, observability, incident investigation, and support.",
+    tools: "AWS · Docker · Kubernetes · CI/CD · CloudWatch",
+  },
+];
+
+const selectedWork = [
+  {
+    title: "Climate risk platform",
+    context: "Backend architecture · product infrastructure",
+    description:
+      "Owned backend architecture and data infrastructure for a climate-risk product used by enterprise customers across 10+ countries, from technical design through rollout and production support.",
+  },
+  {
+    title: "Global building footprints",
+    context: "2.3B+ records · 1.8 TB PostGIS",
+    description:
+      "Built ingestion, validation, indexing, and query workflows that balanced large batch workloads with low-latency spatial access.",
+  },
+  {
+    title: "NASA precipitation pipeline",
+    context: "Half-hourly source data · near-real-time delivery",
+    description:
+      "Built and operated GPM IMERG ingestion with a 10-minute availability buffer and Amazon S3 delivery for risk monitoring and alerts.",
+  },
+  {
+    title: "RediServe",
+    context: "Rust · Axum · Tokio · Redis",
+    description:
+      "Built an asynchronous HTTP API around Redis to explore connection pooling, low-latency request handling, and explicit backend resource management.",
+  },
+];
+
 export default function Home() {
   const featuredPosts = allPosts
     .filter((post) => post.published && !post.noindex)
@@ -55,7 +109,7 @@ export default function Home() {
     .slice(0, 3);
 
   return (
-    <div className="manual-site">
+    <div className="profile-site">
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: safe
@@ -63,215 +117,176 @@ export default function Home() {
           __html: JSON.stringify(profileJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <ManualHeader />
+      <SiteHeader />
 
-      <main className="manual-document">
-        <div className="manual-titlebar" aria-hidden="true">
-          <span>KARAN(1)</span>
-          <span>Personal Manual</span>
-          <span>KARAN(1)</span>
-        </div>
-        <p className="manual-command">man karan</p>
-
-        <section className="manual-section" aria-labelledby="name-heading">
-          <h2 className="manual-section__label" id="name-heading">
-            Name
-          </h2>
-          <div className="manual-section__body manual-name">
-            <h1>
-              <span className="manual-name__person">karan</span>
-              <span className="manual-name__dash" aria-hidden="true">
-                -
-              </span>
-              <span className="manual-name__role">backend engineer</span>
-            </h1>
-            <p className="manual-lede">
-              Backend engineer with 5+ years building production Python
-              services, distributed geospatial data platforms, and
-              high-performance APIs on AWS.
-            </p>
-            <p className="manual-location">Navi Mumbai, India 🇮🇳</p>
-          </div>
-        </section>
-
-        <section className="manual-section" aria-labelledby="synopsis-heading">
-          <h2 className="manual-section__label" id="synopsis-heading">
-            Synopsis
-          </h2>
-          <div className="manual-section__body">
-            <p className="manual-synopsis">
-              karan <strong>--build</strong> backend-systems{" "}
-              <strong>--with</strong> python,postgres,aws{" "}
-              <strong>--optimize-for</strong> scale,reliability
+      <main className="profile-layout">
+        <aside className="profile-identity" aria-label="Karan Jadhav profile">
+          <div>
+            <p className="profile-identity__role">Backend engineer</p>
+            <h1>Karan Jadhav</h1>
+            <p className="profile-identity__focus">
+              Geospatial data, distributed systems, and production
+              infrastructure.
             </p>
           </div>
-        </section>
 
-        <section className="manual-section" aria-labelledby="links-heading">
-          <h2 className="manual-section__label" id="links-heading">
-            Links
-          </h2>
-          <div className="manual-section__body">
-            <ul className="manual-links">
-              <li>
+          <dl className="profile-facts">
+            <div>
+              <dt>Based in</dt>
+              <dd>Navi Mumbai, India</dd>
+            </div>
+            <div>
+              <dt>Experience</dt>
+              <dd>5+ years</dd>
+            </div>
+            <div>
+              <dt>Previously</dt>
+              <dd>Intensel Ltd</dd>
+            </div>
+          </dl>
+
+          <nav className="profile-links" aria-label="Profiles and contact">
+            <a href="mailto:karan@jadhav.dev">Email</a>
+            <a
+              href="https://github.com/karan-jadhav"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+            <a
+              href="https://www.linkedin.com/in/jadhav-karan/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+            <a
+              href="/Karan_Jadhav_Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Resume
+            </a>
+          </nav>
+        </aside>
+
+        <div className="profile-content">
+          <section className="profile-intro" id="about" aria-labelledby="about-heading">
+            <p className="profile-section-label">About</p>
+            <h2 id="about-heading">
+              I build the systems behind data-heavy products.
+            </h2>
+            <div className="profile-prose">
+              <p>
+                Most of my work lives behind the interface: APIs, queues,
+                databases, and pipelines that need to keep working after the
+                demo is over.
+              </p>
+              <p>
+                I spent five years at{" "}
                 <a
-                  href="/Karan_Jadhav_Resume.pdf"
+                  href="https://intensel.net"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  resume.pdf
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://github.com/karan-jadhav"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  github
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.linkedin.com/in/jadhav-karan/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  linkedin
-                </a>
-              </li>
-              <li>
-                <a href="mailto:karan@jadhav.dev">email</a>
-              </li>
-              <li>
-                <Link href="/blog">notes</Link>
-              </li>
-            </ul>
-          </div>
-        </section>
+                  Intensel
+                </a>{" "}
+                building backend and data infrastructure for climate-risk
+                products. I worked across architecture, delivery, production
+                support, code review, mentoring, and the investigations that
+                begin with “why is this suddenly slow?”
+              </p>
+              <p>
+                These days I&apos;m writing benchmark-driven notes and
+                continuing to explore databases, vector search, and practical
+                systems work.
+              </p>
+            </div>
+          </section>
 
-        <section className="manual-section" aria-labelledby="description-heading">
-          <h2 className="manual-section__label" id="description-heading">
-            Description
-          </h2>
-          <div className="manual-section__body manual-copy">
-            <p>
-              I build Python backend systems for geospatial data, climate risk
-              analytics, distributed processing, and high-performance APIs.
-            </p>
-            <p>
-              From March 2021 to May 2026, I worked at{" "}
-              <a
-                href="https://intensel.net"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Intensel Ltd
-              </a>{" "}
-              as a Software Engineer focused on backend and data infrastructure.
-              I owned architecture, delivery, distributed processing, and
-              production support for a climate risk platform used by enterprise
-              customers across 10+ countries.
-            </p>
-            <p>
-              Feel free to reach out and say hi on{" "}
-              <a
-                href="https://x.com/IamKaranJadhav"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                X
-              </a>{" "}
-              or{" "}
-              <a
-                href="https://www.linkedin.com/in/jadhav-karan/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                LinkedIn
-              </a>
-              . I&apos;m always happy to connect, collaborate, and share
-              knowledge.
-            </p>
-          </div>
-        </section>
+          <section className="profile-section" aria-labelledby="expertise-heading">
+            <header className="profile-section__header">
+              <p className="profile-section-label">Expertise</p>
+              <h2 id="expertise-heading">What I do</h2>
+            </header>
+            <div className="expertise-list">
+              {expertise.map((item) => (
+                <article key={item.title}>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <span>{item.tools}</span>
+                </article>
+              ))}
+            </div>
+          </section>
 
-        <section
-          className="manual-section manual-section--signal"
-          aria-labelledby="impact-heading"
-        >
-          <h2 className="manual-section__label" id="impact-heading">
-            Selected impact
-          </h2>
-          <div className="manual-section__body">
-            <dl className="manual-definitions">
-              <div className="manual-definition">
-                <dt>
-                  <code>2.3B+</code> building records
-                </dt>
-                <dd>
-                  Designed ingestion and query systems across 1.8 TB of PostGIS
-                  data.
-                </dd>
-              </div>
-              <div className="manual-definition">
-                <dt>
-                  <code>50K+</code> jobs/day
-                </dt>
-                <dd>
-                  Operated AWS SQS and Dask workflows with scheduling, retries,
-                  worker orchestration, and failure recovery.
-                </dd>
-              </div>
-              <div className="manual-definition">
-                <dt>Minutes → single-digit milliseconds</dt>
-                <dd>
-                  Reduced critical query latency through PostGIS indexing and
-                  query optimization.
-                </dd>
-              </div>
-              <div className="manual-definition">
-                <dt>
-                  <code>p99</code> under 200ms
-                </dt>
-                <dd>
-                  Built FastAPI and Django APIs with caching strategies for
-                  production load.
-                </dd>
-              </div>
-              <div className="manual-definition">
-                <dt>Half-hourly NASA precipitation data</dt>
-                <dd>
-                  Built a near-real-time pipeline for GPM IMERG GeoTIFFs with a
-                  10-minute availability buffer and Amazon S3 delivery for risk
-                  monitoring and alerts.
-                </dd>
-              </div>
-              <div className="manual-definition">
-                <dt>
-                  <code>60%</code> faster deployments
-                </dt>
-                <dd>
-                  Built Docker-based CI/CD and deployed services to Kubernetes
-                  on Amazon EKS with CloudWatch observability.
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </section>
+          <section
+            className="profile-section"
+            id="work"
+            aria-labelledby="work-heading"
+          >
+            <header className="profile-section__header">
+              <p className="profile-section-label">Selected work</p>
+              <h2 id="work-heading">A few systems I&apos;ve worked on</h2>
+            </header>
+            <div className="work-list">
+              {selectedWork.map((project, index) => (
+                <article key={project.title}>
+                  <span className="work-list__index">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3>{project.title}</h3>
+                    <p>{project.description}</p>
+                    <span className="work-list__context">{project.context}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
 
-        <section
-          className="manual-section manual-section--signal"
-          aria-labelledby="writing-heading"
-        >
-          <h2 className="manual-section__label" id="writing-heading">
-            Writing
-          </h2>
-          <div className="manual-section__body">
-            <div className="manual-definitions">
+          <section className="profile-section" aria-labelledby="experience-heading">
+            <header className="profile-section__header">
+              <p className="profile-section-label">Experience</p>
+              <h2 id="experience-heading">Where I&apos;ve worked</h2>
+            </header>
+            <article className="experience-entry">
+              <div className="experience-entry__heading">
+                <div>
+                  <h3>Intensel Ltd</h3>
+                  <p>Software Engineer · Backend &amp; Data Infrastructure</p>
+                </div>
+                <time>Mar 2021 — May 2026</time>
+              </div>
+              <p>
+                I owned backend architecture and data infrastructure across
+                APIs, distributed workers, queues, databases, and deployments.
+                The role grew from implementation into technical design,
+                production ownership, code review, and mentoring engineers.
+              </p>
+            </article>
+            <p className="profile-education">
+              Bachelor of Computer Science · University of Mumbai · 2020
+            </p>
+          </section>
+
+          <section
+            className="profile-section"
+            id="writing"
+            aria-labelledby="writing-heading"
+          >
+            <header className="profile-section__header profile-section__header--linked">
+              <div>
+                <p className="profile-section-label">Writing</p>
+                <h2 id="writing-heading">Recent notes</h2>
+              </div>
+              <Link href="/blog">View all</Link>
+            </header>
+            <div className="profile-notes">
               {featuredPosts.map((post) => (
                 <article key={post.slug}>
-                  <Link href={post.url} className="manual-post-link">
+                  <Link href={post.url}>
                     <time dateTime={post.date}>
                       {new Date(post.date).toLocaleDateString("en-US", {
                         year: "numeric",
@@ -285,201 +300,29 @@ export default function Home() {
                       >
                         <h3>{post.title}</h3>
                       </ViewTransition>
-                      <ViewTransition
-                        name={`blog-description-${post.slug.replaceAll("/", "-")}`}
-                        share="text-morph"
-                        default="none"
-                      >
-                        <p>{post.description}</p>
-                      </ViewTransition>
+                      <p>{post.description}</p>
                     </div>
-                    <span className="manual-post-link__meta">
-                      {post.readingTime} min
-                    </span>
+                    <span>{post.readingTime} min</span>
                   </Link>
                 </article>
               ))}
             </div>
-            <p className="manual-location">
-              See the complete archive at <Link href="/blog">notes(7)</Link>.
-            </p>
-          </div>
-        </section>
+          </section>
 
-        <section
-          className="manual-section manual-section--signal"
-          aria-labelledby="experience-heading"
-        >
-          <h2 className="manual-section__label" id="experience-heading">
-            Experience
-          </h2>
-          <div className="manual-section__body">
-            <article className="manual-experience">
-              <h3>
-                Software Engineer (Backend &amp; Data Infrastructure) - Intensel
-                Ltd
-              </h3>
-              <time>March 2021 – May 2026 · 5+ years</time>
-              <p>
-                Owned backend architecture and data infrastructure for a climate
-                risk platform serving enterprise customers across 10+ countries.
-                Took changes from ambiguous requirements through technical
-                design, automated testing, deployment, and production support;
-                reviewed code, mentored engineers, and investigated incidents
-                across APIs, workers, queues, databases, and deployments.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section className="manual-section" aria-labelledby="skills-heading">
-          <h2 className="manual-section__label" id="skills-heading">
-            Skills
-          </h2>
-          <div className="manual-section__body">
-            <div className="manual-skill-group">
-              <h3>Backend / APIs, validation &amp; testing</h3>
-              <p>
-                <code data-core="true">Django</code>{" "}
-                <code data-core="true">FastAPI</code> <code>Axum</code>{" "}
-                <code>REST APIs</code> <code>Validation</code>{" "}
-                <code>Automated testing</code>
-              </p>
-            </div>
-            <div className="manual-skill-group">
-              <h3>Languages / Application &amp; data systems</h3>
-              <p>
-                <code data-core="true">Python</code>{" "}
-                <code data-core="true">SQL</code> <code>Rust</code>
-              </p>
-            </div>
-            <div className="manual-skill-group">
-              <h3>AI &amp; analytics / Natural-language data access</h3>
-              <p>
-                <code>LLM agents</code> <code>Natural-language queries</code>{" "}
-                <code>Geospatial analytics</code>
-              </p>
-            </div>
-            <div className="manual-skill-group">
-              <h3>Engineering / Delivery &amp; production support</h3>
-              <p>
-                <code>System design</code> <code>Code review</code>{" "}
-                <code>Mentoring</code> <code>Production debugging</code>{" "}
-                <code>Monitoring</code>
-              </p>
-            </div>
-            <div className="manual-skill-group">
-              <h3>Data &amp; processing / Databases, queues &amp; workers</h3>
-              <p>
-                <code data-core="true">PostgreSQL</code>{" "}
-                <code data-core="true">PostGIS</code> <code>Redis</code>{" "}
-                <code>DuckDB</code> <code>AWS SQS</code> <code>Dask</code>
-              </p>
-            </div>
-            <div className="manual-skill-group">
-              <h3>Cloud &amp; infrastructure / Deployment &amp; operations</h3>
-              <p>
-                <code data-core="true">AWS</code> <code>Docker</code>{" "}
-                <code>Kubernetes</code> <code>Amazon EKS</code> <code>EC2</code>{" "}
-                <code>S3</code> <code>RDS</code> <code>Linux</code>{" "}
-                <code>CI/CD</code> <code>CloudWatch</code>
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="manual-section" aria-labelledby="projects-heading">
-          <h2 className="manual-section__label" id="projects-heading">
-            Projects
-          </h2>
-          <div className="manual-section__body manual-projects">
-            <article className="manual-project">
-              <span className="manual-project__index">01</span>
-              <h3>Climate Risk Platform</h3>
-              <p>
-                Owned backend architecture and delivery for an enterprise
-                climate risk platform serving customers across 10+ countries,
-                from requirements and technical design through rollout and
-                production support.
-              </p>
-            </article>
-            <article className="manual-project">
-              <span className="manual-project__index">02</span>
-              <h3>NASA GPM IMERG Precipitation Pipeline</h3>
-              <p>
-                Built and operated near-real-time ingestion of half-hourly
-                precipitation GeoTIFFs with a 10-minute availability buffer and
-                Amazon S3 storage for insurance and financial-services risk
-                monitoring and alerts.
-              </p>
-            </article>
-            <article className="manual-project">
-              <span className="manual-project__index">03</span>
-              <h3>Natural-Language Geospatial Analytics</h3>
-              <p>
-                Built an LLM-powered agent that converted natural-language
-                requests into structured geospatial and analytics queries, using
-                DuckDB for vector-data analysis and integrating with backend
-                APIs and PostgreSQL/PostGIS.
-              </p>
-            </article>
-            <article className="manual-project">
-              <span className="manual-project__index">04</span>
-              <h3>Global Building Footprints</h3>
-              <p>
-                Built ingestion, validation, indexing, and query workflows for
-                2.3B+ building records across 1.8 TB of PostGIS data, balancing
-                batch throughput with low-latency access.
-              </p>
-            </article>
-            <article className="manual-project">
-              <span className="manual-project__index">05</span>
-              <h3>Map Tile Service</h3>
-              <p>
-                Designed authenticated backend delivery for 5.3 TB of geospatial
-                raster data, with tuned storage access, caching, logging, and
-                monitoring for reliable production delivery.
-              </p>
-            </article>
-            <article className="manual-project">
-              <span className="manual-project__index">06</span>
-              <h3>RediServe</h3>
-              <p>
-                Built an asynchronous HTTP API for Redis in Rust with Axum and
-                Tokio, using connection pooling and explicit backend resource
-                management.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section className="manual-section" aria-labelledby="education-heading">
-          <h2 className="manual-section__label" id="education-heading">
-            Education
-          </h2>
-          <div className="manual-section__body manual-education">
-            <strong>Bachelor of Computer Science</strong>
-            <span>University of Mumbai · 2020</span>
-          </div>
-        </section>
-
-        <section className="manual-section" aria-labelledby="see-also-heading">
-          <h2 className="manual-section__label" id="see-also-heading">
-            See also
-          </h2>
-          <div className="manual-section__body manual-copy">
+          <section className="profile-contact" aria-labelledby="contact-heading">
+            <p className="profile-section-label">Contact</p>
+            <h2 id="contact-heading">Have a hard backend or data problem?</h2>
             <p>
-              Open to high-impact collaborations, consulting, and OSS. Drop me a
-              line at <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>.
+              I&apos;m always happy to compare notes. Reach me at{" "}
+              <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>.
             </p>
-          </div>
-        </section>
+          </section>
 
-        <footer className="manual-footer">
-          <span>KARAN(1)</span>
-          <span>August 2026</span>
-          <span>KARAN(1)</span>
-        </footer>
+          <footer className="profile-footer">
+            <span>Karan Jadhav</span>
+            <span>Navi Mumbai, India</span>
+          </footer>
+        </div>
       </main>
     </div>
   );
