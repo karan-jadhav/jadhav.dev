@@ -1,24 +1,14 @@
 ---
-title: "1M Rows Into Postgres in 1.29 Seconds"
-description: "A benchmark-driven look at how much the PostgreSQL write path matters when loading large datasets."
+title: "1M rows into Postgres in 1.29 seconds"
+description: "Five ways to load the same million-row CSV. Typed COPY took 3.91 seconds; the 1.29-second result used a text-only staging table."
 date: 2026-06-10
 tags: ["postgresql", "performance", "data-engineering"]
 published: true
 ---
 
-I wanted to see how far I could push PostgreSQL ingest without turning the benchmark into a large production system.
+I loaded the same CSV of 1M GitHub event rows into PostgreSQL 18 five ways. Row-by-row inserts took 16.95 minutes. `COPY` into a typed table took 3.91 seconds, and `COPY` into a text-only staging table took 1.29 seconds.
 
-Not "how fast is `INSERT` vs `COPY`" in theory.
-
-A more practical question:
-
-> If I have a large CSV file, how much does the write path matter?
-
-I used 1M GitHub event rows and loaded the same file into PostgreSQL 18 in a few different ways.
-
-The slowest path took **16.95 minutes**.
-
-The fastest path took **1.29 seconds**.
+I wanted to know how much time I could save by changing how the client sent data and how the receiving table stored it. The fastest result deferred type conversion, so it needs to be read alongside the typed-table result.
 
 ## Setup
 
@@ -36,7 +26,7 @@ I ran the benchmark on an AWS EC2 `m7i.2xlarge` instance.
 | Runs per method | 3 |
 | Result used | Median ingest time |
 
-The goal was not to create a perfect database benchmark. The goal was to compare the write path:
+The five approaches were:
 
 - row-by-row `INSERT`
 - batched `INSERT`
@@ -44,26 +34,24 @@ The goal was not to create a perfect database benchmark. The goal was to compare
 - unlogged `COPY`
 - raw landing `COPY`
 
-The exact numbers will vary with schema, hardware, disk cache, Postgres config, and client implementation. The important signal here is the difference between slow per-row writes and bulk landing paths.
+The times depend on the schema, hardware, disk cache, Postgres configuration, and client implementation. This comparison uses one input file and the setup above.
 
 ## Dataset
 
 The input was a CSV generated from public GitHub Events data.
 
-For JSON event pipelines, the same work starts one stage earlier: [streaming large JSON in Python](/blog/large-json-python/parser-speed-is-not-the-whole-problem) keeps memory stable before records reach the database writer.
+If your input is JSON, I also tested [streaming large JSON in Python](/blog/large-json-python/parser-speed-is-not-the-whole-problem) to reduce memory use before sending records to the database.
 
 | Detail | Value |
 | --- | ---: |
 | Rows | 1,000,000 |
 | Size | ~250 MB |
 
-For every benchmark method, the runner created a fresh PostgreSQL Docker volume.
-
-That means each method started with a clean Postgres data directory, WAL state, and table state.
+For every benchmark method, the runner created a fresh PostgreSQL Docker volume. Each method started with a clean Postgres data directory, WAL state, and table state.
 
 It did not clear the host OS page cache. I used repeated runs and medians instead of trusting one run.
 
-## Methods Compared
+## Methods compared
 
 I compared five methods:
 
@@ -79,9 +67,7 @@ The benchmark measured:
 - rows per second
 - speedup compared with naive `INSERT`
 
-## Result
-
-This was the result from the EC2 run:
+## Results
 
 | Method | Ingest median | Rows/sec | Speedup |
 | --- | ---: | ---: | ---: |
@@ -91,15 +77,11 @@ This was the result from the EC2 run:
 | `unlogged_copy` | 3.24 s | 308,642 | 313.9x |
 | `raw_landing_copy` | 1.29 s | 775,194 | 788.4x |
 
-The important part is not just that `COPY` was faster.
+## How the methods differ
 
-The important part is how much performance came from changing the write shape.
+### Row-by-row INSERT
 
-## Method Differences
-
-### Naive INSERT
-
-This is the bad path:
+The baseline used:
 
 - one row at a time
 - autocommit on
@@ -112,31 +94,21 @@ For 1M rows, this took:
 983 rows/sec
 ```
 
-This is not surprising, but it is a useful baseline.
-
-A lot of ingestion code still accidentally looks like this. Not always literally one row at a time, but close enough: too many round trips, too many commits, too much per-row overhead.
+Each row required a separate commit. Repeating that a million times made this by far the slowest method.
 
 ### Batched INSERT
 
-Next I used multi-row `INSERT`.
+Next I used multi-row `INSERT` with the same data and typed table. This dropped the load time from 16.95 minutes to 30.37 seconds, a 33.5x improvement. The client sent batches instead of talking to Postgres one row at a time.
 
-Same data. Same table. Still typed columns.
+In my [PgBouncer multicore benchmark](/blog/pgbouncer-multicore-limit/pgbouncer-from-45k-to-210k-queries-per-second), proxy CPU was the first bottleneck. Here, changing how the client sent data removed much of the delay.
 
-This dropped the load time from **16.95 minutes** to **30.37 seconds**.
-
-That is already a **33.5x** improvement.
-
-The database did not become magical here. The client just stopped talking to Postgres one row at a time.
-
-That is the write-side version of measuring the real constraint. In the [PgBouncer multicore benchmark](/blog/pgbouncer-multicore-limit/pgbouncer-from-45k-to-210k-queries-per-second), proxy CPU, not PostgreSQL capacity, was the first bottleneck.
-
-This is usually the first thing I check in ingestion code:
+When I inspect ingestion code, I check:
 
 - Are we sending rows one by one?
 - Are we committing too often?
 - Can this be batched?
 
-### Production COPY
+### Typed COPY
 
 Then I used PostgreSQL `COPY`.
 
@@ -147,7 +119,7 @@ This loaded the same typed table in:
 255,754 rows/sec
 ```
 
-The table used real types:
+The table used these column types:
 
 | Column | Type |
 | --- | --- |
@@ -159,23 +131,13 @@ The table used real types:
 | `is_public` | `boolean` |
 | `payload` | `jsonb` |
 
-Compared with naive `INSERT`, this was **260.1x faster**.
-
-This is the part people usually know:
-
-> Use `COPY` for bulk loading.
-
-And yes, that advice is correct.
-
-But this was not the most interesting result.
+Compared with naive `INSERT`, this was 260.1x faster. The loaded data was already in the types the final table needed.
 
 ### UNLOGGED COPY
 
 Next I used an `UNLOGGED` table.
 
-This is not the same durability model as a normal logged table. If Postgres crashes, an unlogged table can be truncated. I would not use it blindly for final production data.
-
-But for staging data, temporary ingest pipelines, replayable files, or rebuildable intermediate tables, it can be a valid option.
+If Postgres crashes, an unlogged table can be truncated. I'd consider it for staging data that I can reload from the input file. I wouldn't use this result as a substitute for a durable load.
 
 This loaded in:
 
@@ -184,11 +146,9 @@ This loaded in:
 308,642 rows/sec
 ```
 
-That is faster than logged `COPY`, but not by a huge amount in this run.
+That saved 0.67 seconds over logged `COPY`. Most of the improvement had already come from replacing `INSERT`.
 
-The bigger jump had already happened when moving from `INSERT` to `COPY`.
-
-### Raw Landing COPY
+### COPY into a text-only staging table
 
 This was the fastest result:
 
@@ -197,11 +157,7 @@ This was the fastest result:
 775,194 rows/sec
 ```
 
-But this needs context.
-
-This method did not load into the final typed table. It loaded the same CSV into a raw landing table where every column was `text`.
-
-So during the hot ingest path, Postgres was not parsing:
+This method loaded the same CSV into a staging table where every column was `text`. During the load, Postgres skipped conversion to these final types:
 
 | Final type skipped during landing |
 | --- |
@@ -210,44 +166,24 @@ So during the hot ingest path, Postgres was not parsing:
 | `boolean` |
 | `jsonb` |
 
-It was just landing text.
+The 1.29-second result measures loading text. Validation and conversion still have to happen before the data reaches the final table. I'd use this as a staging step, with the source file available to replay.
 
-That is why this result is labeled as lab-only or staging-only. This is not the table I would query from.
-
-It is the first table in the pipeline. Land the data first, then validate and transform after.
-
-For some ingestion-heavy systems, that shape matters more than another config tweak.
-
-## Why This Matters
+## The cost of type conversion
 
 After `COPY`, I expected less room for improvement.
 
-But the raw landing result was still much faster:
+The raw landing result was still faster:
 
 ```text
 Production COPY:   3.91 s
 Raw landing COPY:  1.29 s
 ```
 
-That means type conversion was still visible.
+Deferring type conversion reduced the measured load time further. It moved work to a later stage, so the 1.29-second figure doesn't measure the complete path to query-ready data.
 
-Not as visible as row-by-row commits. Not as visible as client/server round trips. But visible.
+## What I'd check in an ingestion job
 
-And this is easy to miss because people usually discuss ingestion as a database problem only.
-
-Sometimes it is also a data-shape problem.
-
-## What I Would Check First
-
-For large ingestion jobs, I would not start with:
-
-> Which Postgres setting should I tune?
-
-I would start with:
-
-> What write shape does this pipeline use?
-
-The questions I would check first:
+Before tuning Postgres settings, I'd check how the client sends rows and what the receiving table needs to do:
 
 - Can this be `COPY` instead of `INSERT`?
 - Can writes be batched?
@@ -255,42 +191,20 @@ The questions I would check first:
 - Can raw data land before type conversion?
 - Can validation and transformation happen after landing?
 
-The answer is not always "use raw text".
-
-If the table must be query-ready immediately, typed `COPY` is the better result to care about.
-
-In this benchmark, that was still good:
+If the table must be query-ready immediately, I'd use the typed `COPY` result for comparison:
 
 ```text
 1M rows in 3.91 seconds
 ```
 
-But if the system already has a staging step, raw landing can be a useful pattern.
+If the system already has a staging step, I'd also measure a text-only load and the validation and conversion that follow it.
 
 ## Code
 
 The benchmark code and raw results are available on [GitHub](https://github.com/karan-jadhav/postgres-1m-ingestion-benchmark).
 
-## What This Does Not Claim
+## Limits of this benchmark
 
-This benchmark does not claim:
+These times cover loading this CSV with the listed setup. They exclude index creation and any downstream validation and transformation. The host OS page cache remained in place between runs. The unlogged result also has different durability guarantees from a logged load.
 
-- every Postgres workload can ingest 1M rows in 1.29 seconds
-- downstream validation and transformation are free
-- index creation is included
-- the host OS page cache was cleared between runs
-- unlogged tables are safe for final durable data
-
-The benchmark is narrower than that.
-
-It measures one thing:
-
-> How fast can the same input data land in Postgres when the write path changes?
-
-## Takeaway
-
-The fastest path was **788.4x faster** than naive `INSERT`.
-
-Postgres was not the limiting factor in the slow version.
-
-The write path was.
+For this file, the fastest staging load was 788.4x faster than naive `INSERT`. Typed `COPY` was 260.1x faster and produced the column types I needed. I'd start there unless I had a reason to separate loading from conversion.

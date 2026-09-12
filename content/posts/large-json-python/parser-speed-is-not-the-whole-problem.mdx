@@ -1,19 +1,17 @@
 ---
-title: "Large JSON in Python: Parser Speed Is Not the Whole Problem"
-seoTitle: "Python JSON: Memory Use vs Parser Speed"
-description: "A benchmark-driven look at why large JSON ingestion in Python is often more about memory shape than raw parser speed."
+title: "Large JSON in Python: memory use and parser speed"
+seoTitle: "Python JSON: memory use and parser speed"
+description: "Streaming 2 million JSONL records kept peak memory around 25 MB. Loading the full JSON array used 3.5 to 7.4 GB, depending on the parser."
 date: 2026-06-05
 tags: ["python", "json", "performance", "data-engineering"]
 published: true
 ---
 
-Large JSON ingestion in Python usually gets discussed as a parser-speed problem.
+I compared two ways to process 2 million JSON records in Python: loading the whole array and reading a JSONL file one record at a time. I also tried two parsers, the standard library's `json` and `simdjson`.
 
-That is only part of it.
+Streaming kept peak memory around 25 MB with either parser. Loading the full array used several gigabytes.
 
-For large files, the bigger issue can be memory shape.
-
-The normal code for a JSON array looks like this:
+Here's the full-array approach:
 
 ```python
 import json
@@ -25,23 +23,19 @@ for record in records:
     process(record)
 ```
 
-This is simple and fine for small files. But `json.load()` has to build the full Python object before useful processing starts.
-
-So the real flow is:
+`json.load()` builds the full Python object before the loop starts. For a small file, that's usually fine. For a large array, the program has to:
 
 - read the file
 - parse the full JSON document
 - create Python dict/list objects for everything
 - then process records
 
-For a large JSON array, that can become expensive before business logic even runs.
-
 <Figure
   src="/blog/large-json-python/json-array-vs-jsonl.png"
   alt="JSON array compared with JSONL streaming"
   width={1672}
   height={941}
-  caption="Large JSON array processing has to parse and materialize the full document before records can be processed. JSONL lets the program read, parse, and process one record at a time."
+  caption="The full-array approach builds the entire Python object before processing records. With JSONL, the program can read and process one record at a time."
 />
 
 ## Setup
@@ -60,12 +54,12 @@ I ran the benchmark on an AWS EC2 `m7i.xlarge` instance.
 | Input shapes | JSON array and JSONL |
 | Parsers | Python `json` and `simdjson` |
 
-The goal was not to create a perfect benchmark. The goal was to compare the processing shape:
+I compared:
 
 - full JSON array materialized in memory
 - JSONL streamed one record at a time
 
-The exact numbers will vary with schema, CPU, disk cache, parser version, and the work done in `process()`. The important signal here is the difference between full materialization and streaming.
+The numbers depend on the schema, CPU, disk cache, parser version, and work done in `process()`. Both approaches used the same kind of records, so I could compare their processing time and memory use.
 
 ## Files
 
@@ -89,7 +83,7 @@ The other file was JSONL:
 {"id": 3, "event_type": "ask_ai"}
 ```
 
-JSONL is less fancy, but it is easier to process incrementally.
+Each JSONL line is a complete record, so the program can parse it independently.
 
 ```bash
 $ tree --du -h
@@ -100,9 +94,9 @@ $ tree --du -h
 1.6G used in 1 directory, 2 files
 ```
 
-The files are roughly the same size on disk. The large difference shows up during processing, when one path materializes the full array and the other keeps memory flat.
+The files are roughly the same size on disk. Their memory use differs once Python starts building objects from them.
 
-## Methods Compared
+## Methods compared
 
 I compared four methods:
 
@@ -118,9 +112,7 @@ The benchmark measured:
 - records per second
 - peak RSS memory
 
-## Result
-
-This was the result from the EC2 run:
+## Results
 
 | Method | Records | Time seconds | Records per second | Peak RSS MB |
 | --- | ---: | ---: | ---: | ---: |
@@ -129,19 +121,15 @@ This was the result from the EC2 run:
 | `jsonl_stdlib_stream` | 2,000,000 | 5.381 | 371,672 | 24.69 |
 | `jsonl_simdjson_stream` | 2,000,000 | 2.832 | 706,249 | 24.94 |
 
-The JSONL streaming versions stayed around 25 MB peak RSS.
-
-The full-array versions used multiple GB.
+The JSONL streaming versions stayed around 25 MB peak RSS. The full-array versions used multiple GB.
 
 That gap between compact input and runtime memory also appears in the [100M-vector TurboVec benchmark](/blog/turbovec-rag-vectors/turbovec-on-100m-rag-vectors), where the persisted index and prepared query process had very different footprints.
 
-`simdjson` was fastest in the JSONL streaming case. But the full-array `simdjson` version still had high memory usage because the code parsed the full file and converted it into Python objects with `recursive=True`.
+`simdjson` was fastest in the JSONL streaming case. Its full-array version used the most memory because the code parsed the full file and converted it into Python objects with `recursive=True`.
 
-That is the point.
+Changing parsers reduced the streaming run's time from 5.381 to 2.832 seconds. Changing how the program read the data accounted for the much larger difference in memory use.
 
-A faster parser helps when parsing is the bottleneck. It does not automatically fix a pipeline that materializes too much data at once.
-
-## Code Difference
+## The code
 
 The full-array version:
 
@@ -159,13 +147,11 @@ def method_json_load_array(path):
     return total
 ```
 
-The important detail is this line:
+This line loads every record before the loop can start:
 
 ```python
 records = json.load(f)
 ```
-
-At that point, the full parsed structure exists in memory.
 
 The JSONL streaming version:
 
@@ -184,62 +170,32 @@ def method_jsonl_stdlib_stream(path):
 
 Here, the program only needs one record at a time.
 
-## What I Would Check First
+## Before choosing a parser
 
-For large ingestion jobs, I would not start with:
-
-> Which parser is fastest?
-
-I would start with:
-
-> Do we need to load all of this at once?
-
-The questions I would check first:
+For a large ingestion job, I first check whether I need the whole document in memory. If the records can be handled separately, I ask:
 
 - Can the producer send JSONL?
 - Can we process records in batches?
 - Can we checkpoint progress?
 - Can failed batches be retried?
 - Can output be written incrementally?
-- Do we need the full document in memory?
 
-Parser choice still matters. But the data shape decides how predictable the system is.
+Once the program can process records without keeping them all, I can measure whether parsing is still slow enough to warrant a different parser.
 
-The same shape-first principle applies after parsing: the [PostgreSQL bulk-ingestion benchmark](/blog/postgres-copy-ingest/1m-rows-into-postgres-in-1-29-seconds) shows how batching and `COPY` change the write path before database tuning begins.
+The writer matters too. In my [PostgreSQL bulk-ingestion benchmark](/blog/postgres-copy-ingest/1m-rows-into-postgres-in-1-29-seconds), batching and `COPY` reduced the cost of sending records to the database.
 
-## Why JSONL Works Well for Ingestion
+## Working with JSONL
 
-JSONL is boring.
+JSONL's record boundaries also help with splitting files between workers or resuming processing after a failure.
 
-That is why it works well.
-
-Each line is one record. That makes it easier to:
-
-- stream records
-- batch writes
-- checkpoint progress
-- retry failed batches
-- resume processing
-- split files
-- process in workers
-- keep memory stable
-
-A single huge JSON array is easier to pass around as one object. But once the file becomes large, it is harder to operate.
+A single JSON array can be convenient when the consumer needs the whole object. For this job, I only needed one record at a time.
 
 ## Code
 
 The benchmark code is available on [GitHub](https://github.com/karan-jadhav/json-ingestion-notes).
 
-## Takeaway
+## What I'd use
 
-For large JSON ingestion in Python, parser speed is only part of the problem.
+For this workload, I'd stream JSONL and use `simdjson`. It had the shortest run time and kept peak RSS near 25 MB. The standard library streaming version used about the same memory, so it's also an option when parsing time isn't a concern.
 
-The bigger question is the processing shape.
-
-A faster parser can reduce parse time. But predictable memory usage usually comes from not loading everything at once.
-
-For large files, I would rather have a boring pipeline that streams records, writes in batches, checkpoints progress, and can be retried safely.
-
-Fast is good.
-
-Predictable is better.
+The first change I'd make to a similar job is to stop loading the entire array. Then I'd compare parsers.

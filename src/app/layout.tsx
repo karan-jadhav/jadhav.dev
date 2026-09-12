@@ -1,15 +1,44 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import localFont from "next/font/local";
+import { site } from "@/lib/site";
+
+const display = localFont({
+  src: [
+    {
+      path: "../../public/fonts/InstrumentSerif-Regular.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/InstrumentSerif-Italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  variable: "--font-display",
+  display: "swap",
+});
+const sans = localFont({
+  src: "../../public/fonts/DMSans-Variable.woff2",
+  variable: "--font-body",
+  display: "swap",
+  weight: "100 1000",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#151618",
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://jadhav.dev"),
   title: {
-    default: "Karan Jadhav | Backend Engineer",
+    default: "Karan Jadhav | Personal notes",
     template: "%s | Karan Jadhav",
   },
-  description:
-    "Backend engineer with 5+ years building production Python services, distributed geospatial data platforms, and high-performance APIs on AWS.",
+  description: site.description,
   applicationName: "Karan Jadhav",
   authors: [{ name: "Karan Jadhav", url: "/" }],
   creator: "Karan Jadhav",
@@ -23,28 +52,26 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "/",
     siteName: "Karan Jadhav",
-    title: "Karan Jadhav | Backend Engineer",
-    description:
-      "Backend engineer with 5+ years building production Python services, distributed geospatial data platforms, and high-performance APIs on AWS.",
+    title: "Karan Jadhav | Personal notes",
+    description: site.description,
     images: [
       {
         url: "/api/og?type=profile",
         width: 1200,
         height: 630,
-        alt: "Karan Jadhav, Backend Engineer",
+        alt: "Karan Jadhav, a personal journal and workshop",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     creator: "@IamKaranJadhav",
-    title: "Karan Jadhav | Backend Engineer",
-    description:
-      "Backend engineer with 5+ years building production Python services, distributed geospatial data platforms, and high-performance APIs on AWS.",
+    title: "Karan Jadhav | Personal notes",
+    description: site.description,
     images: [
       {
         url: "/api/og?type=profile",
-        alt: "Karan Jadhav, Backend Engineer",
+        alt: "Karan Jadhav, a personal journal and workshop",
       },
     ],
   },
@@ -68,7 +95,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body className={`${display.variable} ${sans.variable}`}>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         {children}
         <Analytics />
       </body>

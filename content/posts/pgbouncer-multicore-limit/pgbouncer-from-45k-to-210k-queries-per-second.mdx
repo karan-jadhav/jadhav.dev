@@ -1,18 +1,14 @@
 ---
-title: "PgBouncer: From 45K to 210K Queries per Second"
-description: "A benchmark-driven look at how one PgBouncer process became a CPU bottleneck, how multiple processes scaled it, and where the next limit appeared."
+title: "PgBouncer: from 45K to 210K queries per second"
+description: "Eight PgBouncer processes reached 210K queries per second with the same 128-connection pool. PostgreSQL CPU rose from 22% to 97%."
 date: 2026-07-15
 tags: ["postgresql", "pgbouncer", "performance", "databases"]
 published: true
 ---
 
-I wanted to see how far a PostgreSQL system could scale after one PgBouncer process became the bottleneck.
+I wanted to see how much throughput I could gain by adding PgBouncer processes when one process filled a CPU core and PostgreSQL still had capacity.
 
-Not "how fast is PgBouncer?" in general. A narrower question:
-
-> If one PgBouncer process fills a CPU core while PostgreSQL still has capacity, how much will multiple processes improve throughput?
-
-There was one important constraint. The combined PostgreSQL connection budget had to stay fixed at 128. Otherwise, adding PgBouncer processes could also add more database connections, and the result would not show whether the proxy itself was scaling.
+I kept the combined PostgreSQL connection budget fixed at 128. Otherwise, adding PgBouncer processes could also add more database connections, making it harder to tell where the improvement came from.
 
 I ran 1, 2, 4, and 8 PgBouncer processes on the same port using `SO_REUSEPORT`.
 
@@ -64,11 +60,11 @@ Each PgBouncer process was pinned to a separate CPU and listened on port 6432. I
 | 4 | 32 | 128 |
 | 8 | 16 | 128 |
 
-This distinction matters. Copying a pool size of 128 into eight configurations would create a theoretical budget of 1,024 PostgreSQL connections. Any throughput increase would then mix proxy parallelism with higher database concurrency.
+Copying a pool size of 128 into eight configurations would create a theoretical budget of 1,024 PostgreSQL connections. Any throughput increase would then mix proxy parallelism with higher database concurrency.
 
 The maximum observed PostgreSQL connection count stayed at 137 in every main configuration. That included the 128 application connections plus monitoring and administration connections.
 
-## Main Result
+## Results with 256 clients
 
 This was the result with 256 clients:
 
@@ -81,15 +77,15 @@ This was the result with 256 clients:
 
 With one process, PgBouncer used one complete CPU core while PostgreSQL used 22% of its host CPU. The API load generator was around 5% CPU, CPU steal was negligible, and the database was serving the workload from memory. The full PgBouncer core was the first clear limit.
 
-The two-process result was close to ideal for this kind of test. Throughput increased by 1.79x, both processes used a full core, and PostgreSQL was still at 44% CPU.
+With two processes, throughput increased by 1.79x. Both processes used a full core, and PostgreSQL was still at 44% CPU.
 
 Four processes reached 153K queries per second, 3.40x the single-process result. All four PgBouncer cores were busy, but PostgreSQL had reached 87% CPU. The system was already moving away from a proxy-only bottleneck.
 
 At eight processes, throughput reached 210K queries per second. PostgreSQL was now at 97% CPU, and the PgBouncer processes used 6.27 cores in total rather than eight. The remaining PgBouncer capacity could not stay busy because the database had become saturated.
 
-The scaling pattern was therefore not linear all the way to eight processes. It was strong while PostgreSQL had headroom and tapered as the database approached its own limit.
+Adding processes helped most while PostgreSQL had spare CPU. The gains tapered as the database approached its limit.
 
-## Increasing the Client Count
+## Increasing the client count
 
 I repeated the same process-count sweep with 1,024 persistent clients.
 
@@ -104,9 +100,9 @@ The throughput ceiling barely changed. Eight processes completed 209,779 queries
 
 The additional clients mostly increased waiting time. With one process, p99 rose from 8.19 ms at 256 clients to 33.12 ms at 1,024 clients while throughput fell slightly. The process was already using its core, so a larger client queue could not create more capacity.
 
-These were closed-loop saturation runs: each client sent its next query after the previous query completed. That model is useful for finding the throughput ceiling, but it does not compare latency at one fixed offered rate. I treat the p99 values as observed saturation behavior rather than a production latency claim.
+These were closed-loop saturation runs. Each client sent its next query after the previous query completed. That model is useful for finding the throughput ceiling, but it does not compare latency at one fixed offered rate. I treat the p99 values as observed saturation behavior rather than a production latency claim.
 
-## Direct PostgreSQL Baseline
+## Direct PostgreSQL baseline
 
 I ran the same point-query workload directly against PostgreSQL to check how much database capacity existed without PgBouncer in the path.
 
@@ -118,9 +114,9 @@ I ran the same point-query workload directly against PostgreSQL to check how muc
 
 These were single baseline runs, and the direct path is not identical to the PgBouncer path. The proxy adds another network hop, transaction pooling, and TLS on both sides. Even with that caveat, the baseline shows that PostgreSQL had much more point-query capacity than the 45K queries per second delivered through one PgBouncer process.
 
-The limiting layer can be different on the write path. In the [PostgreSQL bulk-ingestion benchmark](/blog/postgres-copy-ingest/1m-rows-into-postgres-in-1-29-seconds), client round trips and write shape, not raw database capacity, dominated the slow result.
+In my [PostgreSQL bulk-ingestion benchmark](/blog/postgres-copy-ingest/1m-rows-into-postgres-in-1-29-seconds), client round trips and per-row writes accounted for much of the delay. That workload needed a different change.
 
-## TLS Cost on One Process
+## TLS cost on one process
 
 I separated client-side and server-side TLS while keeping one PgBouncer process. These were single runs.
 
@@ -133,9 +129,9 @@ I separated client-side and server-side TLS while keeping one PgBouncer process.
 
 The PgBouncer process used a full core in every configuration. TLS changed how many queries that core could complete. Server-side TLS had the larger cost in this setup, and enabling TLS on both sides reduced throughput by about 35% compared with the no-TLS run.
 
-The exact percentages come from one run per TLS configuration, so I would use them as directional results rather than general constants.
+Each TLS configuration had only one run. I'd repeat this test on the target hardware before using these percentages to plan capacity.
 
-## Shared and Isolated Export Traffic
+## Shared and isolated export traffic
 
 The mixed test combined API traffic at 8,000 requests per second with four concurrent export streams. Both topologies used four PgBouncer processes and the same total PostgreSQL pool budget.
 
@@ -148,9 +144,9 @@ In the shared topology, API and export connections could use all four processes.
 
 Isolation did not help at this offered API rate. The API workload was far below its available capacity, so there was little contention to protect it from. Meanwhile, the isolated export process filled one core and stopped around 582 MiB/s. The shared export connections were distributed across several processes and reached about 992 MiB/s.
 
-This test does not show that isolation is generally harmful. It shows that reserving capacity only helps when the protected workload needs it. Here, the reservation mainly reduced the CPU available to the export path.
+At this API rate, reserving a process for exports reduced the CPU they could use without improving API latency. A busier API workload could produce a different result.
 
-## Cancellation Requires Peering
+## Cancellation requires peering
 
 Multiple processes sharing one port also affect PostgreSQL query cancellation. I sent 100 cancellation attempts through three configurations:
 
@@ -162,9 +158,9 @@ Multiple processes sharing one port also affect PostgreSQL query cancellation. I
 
 Without peering, 23% of the cancellations succeeded. That is consistent with a cancellation request occasionally reaching the process that owned the original client connection. After enabling PgBouncer peering, all 100 attempts succeeded.
 
-This is an operational requirement rather than a throughput detail. A multi-process setup should divide the pool budget and configure peering before it is treated as equivalent to a single PgBouncer process.
+I'd configure peering before using this multi-process setup. Without it, most of the cancellation attempts in this test failed.
 
-## Measurement Notes
+## Measurement notes
 
 The main scaling results use the median of three randomized repeats. Throughput was stable compared with the size of the process-count effect. The 256-client, two-process configuration had the highest throughput coefficient of variation at about 3.2%; the other main throughput groups stayed below 3%.
 
@@ -172,18 +168,11 @@ Tail latency varied more than throughput in several configurations, which is ano
 
 The CPU figures in this post were calculated over the actual 60-second load interval. Including idle collector time before and after the load would understate the CPU used by a saturated process.
 
-## What This Does Not Claim
+## Limits of this experiment
 
-This experiment does not claim:
+This was a memory-resident point-query workload that saturated one PgBouncer process before PostgreSQL. A workload limited by disk, locks, or database CPU may need a different change. The 4.65x speedup and eight-process configuration are specific to this test.
 
-- every workload will scale by 4.65x
-- eight PgBouncer processes are always the right configuration
-- PgBouncer is always the first bottleneck
-- closed-loop p99 represents fixed-rate production latency
-- isolation is never useful
-- the measured TLS cost applies to every CPU and TLS setup
-
-The experiment covers a memory-resident point-query workload that saturated one PgBouncer process before PostgreSQL. Multiple processes increased proxy capacity until PostgreSQL became CPU-bound.
+The latency figures describe closed-loop saturation, and the TLS and isolation runs cover the configurations above. They don't establish production latency targets or rule out isolation for other workloads.
 
 ## Code
 
@@ -191,10 +180,8 @@ The infrastructure, load generator, experiment runner, raw results, and analysis
 
 The repository includes Docker Compose for local testing, Terraform and Ansible for the AWS environment, the Rust load generator, all experiment matrices, raw per-run metrics, validation, charts, and summary tables.
 
-## Takeaway
+## What I'd check on another system
 
-One PgBouncer process delivered 45K queries per second while using one full CPU core and leaving PostgreSQL at 22% CPU. Four processes reached 153K, and eight reached 210K without increasing the 128-connection database pool.
+I'd start with CPU usage per process. If one PgBouncer process fills a core while PostgreSQL has spare capacity, I'd test multiple processes on one port. I'd divide the connection budget across them and enable peering for cancellation.
 
-The eight-process result was 4.65x faster than the one-process result, but PostgreSQL was at 97% CPU by then. On this workload, multiple PgBouncer processes solved the single-core proxy limit until the database became the limiting resource.
-
-For a system showing the same symptoms, process-level CPU is the first metric I would check. If one PgBouncer process is full while PostgreSQL still has headroom, multiple processes on one port are a practical next test. The connection budget still needs to be divided across those processes, and peering needs to be enabled for reliable cancellation.
+In this test, that took throughput from 45K to 210K queries per second. By then, PostgreSQL was using 97% CPU, so adding more proxy capacity was no longer the next step.

@@ -4,14 +4,13 @@ import type { Metadata } from "next";
 export const dynamic = "force-static";
 
 const description =
-  "Privacy Policy for ReplyFuse prototype testing phase, including data collection, usage, retention, and contact details.";
+  "How ReplyFuse collects, uses, and deletes tester data during its prototype phase.";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "ReplyFuse - Privacy Policy",
+    absolute: "ReplyFuse privacy policy",
   },
-  description:
-    "Privacy Policy for ReplyFuse prototype testing phase, including data collection, usage, retention, and contact details.",
+  description,
   alternates: {
     canonical: "/replyfuse/privacy_policy",
   },
@@ -20,12 +19,12 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "/replyfuse/privacy_policy",
     siteName: "ReplyFuse",
-    title: "ReplyFuse - Privacy Policy",
+    title: "ReplyFuse privacy policy",
     description,
   },
   twitter: {
     card: "summary",
-    title: "ReplyFuse - Privacy Policy",
+    title: "ReplyFuse privacy policy",
     description,
   },
   robots: {
@@ -41,9 +40,9 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-black text-gray-200">
-      <main className="max-w-3xl mx-auto px-6 py-16">
+      <main id="main" className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight text-center mb-10">
-          Privacy Policy
+          Privacy policy
         </h1>
         <section className="space-y-10">
           {/* Introduction */}
@@ -52,58 +51,55 @@ export default function PrivacyPolicyPage() {
               Introduction
             </h2>
             <p className="mt-3 text-gray-300">
-              Welcome to <strong>ReplyFuse</strong>. We value your privacy and
-              are committed to protecting your personal information during this
-              testing phase of our prototype application.
+              This policy covers the ReplyFuse prototype testing phase. We are
+              committed to protecting your personal information during testing.
             </p>
           </div>
 
           {/* Data Collection */}
           <div>
             <h2 className="text-xl md:text-2xl font-medium text-white">
-              Data Collection
+              Data collection
             </h2>
             <p className="mt-3 text-gray-300">
-              We may collect limited information from users who are explicitly
-              assigned as testers. This data is used solely for testing and
-              improving the functionality of ReplyFuse.
+              We may collect limited information from users explicitly assigned
+              as testers. We use this data only to test and improve ReplyFuse.
             </p>
             <p className="mt-3 text-gray-300">
-              No personal data is collected from individuals outside the
-              designated testing group.
+              We do not collect personal data from anyone outside the designated
+              testing group.
             </p>
           </div>
 
           {/* Data Usage */}
           <div>
             <h2 className="text-xl md:text-2xl font-medium text-white">
-              Data Usage
+              Data use
             </h2>
             <p className="mt-3 text-gray-300">
-              Any data collected is used exclusively to enhance and debug the
-              application. It will not be shared with third parties.
+              We use collected data only to improve and debug the application.
+              We will not share it with third parties.
             </p>
           </div>
 
           {/* Data Retention */}
           <div>
             <h2 className="text-xl md:text-2xl font-medium text-white">
-              Data Retention
+              Data retention
             </h2>
             <p className="mt-3 text-gray-300">
-              All testing data will be securely stored and deleted after the
-              prototype phase or upon request from testers.
+              We will store all testing data securely and delete it after the
+              prototype phase or when a tester requests deletion.
             </p>
           </div>
 
           {/* Contact Us */}
           <div>
             <h2 className="text-xl md:text-2xl font-medium text-white">
-              Contact Us
+              Contact
             </h2>
             <p className="mt-3 text-gray-300">
-              If you have any questions or concerns about this Privacy Policy,
-              please contact us at:
+              For questions or concerns about this policy, email us.
             </p>
             <p className="mt-2 text-gray-300">
               Email:{" "}

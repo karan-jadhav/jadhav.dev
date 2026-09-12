@@ -1,30 +1,14 @@
 ---
-title: "TurboVec on 100M RAG Vectors"
-description: "A benchmark-driven look at what happens when vector compression moves from 10M scale to 100M scale."
+title: "TurboVec on 100M RAG vectors"
+description: "At 101 million vectors, TurboVec's 4-bit index used 37.4 GB and reached 0.914 recall@10. Median search time was 5.67 seconds."
 date: 2026-06-17
 tags: ["rag", "vector-search", "performance"]
 published: true
 ---
 
-TurboVec is getting attention for a simple reason:
+I used the MS MARCO Web Search vector dataset to test TurboVec at 1M, 10M, and 100M vectors. I wanted to measure how much storage compression saved and what happened to recall and search time as the index grew.
 
-A 10M-document float32 index can take around 31GB.
-
-TurboVec can fit it into about 4GB.
-
-I wanted to test the next question:
-
-> What happens at 100M RAG vectors?
-
-Not a toy dataset.
-
-Not a small local benchmark.
-
-I used the MS MARCO Web Search vector dataset and built TurboVec indexes at 1M, 10M, and full 100M scale.
-
-The full float32 payload was 310GB.
-
-The 4-bit TurboVec index was 37GB.
+At full scale, the 310GB float32 payload became a 37GB 4-bit index. That index reached 0.914 recall@10, with a median search time of 5.67 seconds.
 
 ## Setup
 
@@ -41,15 +25,7 @@ I ran the benchmark on AWS EC2.
 | Indexes tested | TurboVec 2-bit, TurboVec 4-bit |
 | Metric | Recall@10 against ground truth |
 
-The goal was not to create a perfect vector database benchmark.
-
-The goal was narrower:
-
-> How much can TurboVec compress a 100M-vector corpus, and what tradeoff shows up in recall and search latency?
-
-## Result
-
-This was the full-scale result:
+## Full-scale results
 
 | Method | Index size | Compression | Recall@10 | p50 search |
 | --- | ---: | ---: | ---: | ---: |
@@ -57,25 +33,13 @@ This was the full-scale result:
 | TurboVec 2-bit | 18.9GB | 15.7x | 0.608 | 3.19s |
 | TurboVec 4-bit | 37.4GB | 7.9x | 0.914 | 5.67s |
 
-The storage result is strong.
-
-310GB of float32 vectors became a 37GB 4-bit index.
-
-That is the number I would pay attention to for RAG systems.
-
-The 2-bit result is more eye-catching:
+The 2-bit index needed the least storage:
 
 ```text
 18.9GB for 100M vectors
 ```
 
-But the recall drop is large.
-
-For most retrieval pipelines, I would not treat 0.608 recall@10 as the main result.
-
-The 4-bit index is the more practical one in this run.
-
-It kept the full 100M-vector index under 40GB and still reached 91.4% recall@10.
+Its recall@10 was 0.608. I'd start with the 4-bit index for this dataset. It stayed under 40GB and reached 91.4% recall@10. Whether that recall is sufficient depends on the retrieval task.
 
 ## Scaling
 
@@ -89,93 +53,31 @@ For 4-bit TurboVec:
 | 10M | 3.7GB | 0.904 | 562ms |
 | 101M | 37.4GB | 0.914 | 5.67s |
 
-The compression scaled cleanly.
+Index size and search time both grew roughly with the corpus. Moving from 10M to 101M vectors increased the 4-bit index from 3.7GB to 37.4GB and median search time from 562ms to 5.67s. The compressed index saved storage, but searches still took seconds at full scale.
 
-The latency also scaled with the corpus size.
+## Measurement notes
 
-That part matters.
+I measured latency with 300 sampled queries, repeated 3 times. Recall@10 used 1000 sampled queries against the provided ground truth.
 
-At 100M vectors, the index was much smaller than float32, but the search was still operating over a much larger corpus.
+The full 4-bit index took about 66 minutes to build. After loading and preparing it, the benchmark process used about 73 GiB RSS, compared with 37.4GB for the persisted index file. The file size alone would understate the memory this query process needed.
 
-The storage win was clear.
+I saw a similar difference in the [large-JSON Python benchmark](/blog/large-json-python/parser-speed-is-not-the-whole-problem). Files of similar size used very different amounts of memory depending on whether Python loaded the whole array or streamed records.
 
-The latency still reminded me I was searching 100M vectors.
-
-## Measurement Notes
-
-The latency numbers were measured with 300 sampled queries, repeated 3 times.
-
-Recall@10 used 1000 sampled queries against the provided ground truth.
-
-The full 4-bit index took about 66 minutes to build.
-
-After loading and preparing the full 4-bit index, the benchmark process used about 73 GiB RSS.
-
-That memory number is query-side prepared RSS, not the persisted index size.
-
-The persisted 4-bit index file was 37.4GB.
-
-A smaller artifact does not guarantee a small runtime footprint. The [large-JSON Python benchmark](/blog/large-json-python/parser-speed-is-not-the-whole-problem) shows the same distinction from the ingestion side, where on-disk size stayed similar but object materialization changed peak memory by gigabytes.
-
-## 2-Bit vs 4-Bit
-
-The useful comparison was not just "smaller is better."
-
-It was:
+## Choosing between 2-bit and 4-bit
 
 | Bit width | What happened |
 | --- | --- |
 | 2-bit | Very small index, large recall drop |
 | 4-bit | Larger index, much better recall |
 
-2-bit compressed the full corpus to 18.9GB.
-
-That is hard to ignore.
-
-But for RAG, the 4-bit result looked more realistic.
-
-It used about twice the storage of 2-bit, but recall@10 moved from 0.608 to 0.914.
-
-That is the tradeoff I would rather start from.
+The 4-bit index used about twice the storage of 2-bit, with recall@10 increasing from 0.608 to 0.914. It also took longer to search, 5.67s at p50 compared with 3.19s for 2-bit. I'd choose which one to test further based on the application's recall and latency requirements.
 
 ## Code
 
 The benchmark code is available on [GitHub](https://github.com/karan-jadhav/turbovec-100m-experiment).
 
-## What This Does Not Claim
+## Limits of this benchmark
 
-This benchmark does not claim:
+I compared 2-bit and 4-bit TurboVec on this dataset. I didn't benchmark FAISS or test a full RAG application with reranking, filtering, batching, caching, or query-specific routing. These p50 values describe the benchmark, not a production serving system, and other workloads may produce different recall.
 
-- TurboVec is faster than FAISS
-- every RAG workload will get the same recall
-- 4-bit is always the right setting
-- p50 latency here represents a production serving system
-- compression removes the need to think about retrieval architecture
-
-I did not benchmark FAISS in this run.
-
-I also did not test a full RAG application with reranking, filtering, batching, caching, or query-specific routing.
-
-This benchmark measured one thing:
-
-> What happens when the same 100M-vector corpus is indexed with 2-bit and 4-bit TurboVec?
-
-## Takeaway
-
-The best result was not the smallest index.
-
-The best result was the practical tradeoff.
-
-For this dataset, 4-bit TurboVec compressed 310GB of float32 vectors into a 37GB index while keeping recall@10 at 0.914.
-
-That is the part I found useful.
-
-The index got much smaller.
-
-The search cost did not disappear.
-
-For large RAG systems, that is probably the right way to think about compression:
-
-not as magic,
-
-but as another knob between storage, recall, and latency.
+I'd test the 4-bit index further for its 0.914 recall@10 at 37.4GB. Before using it in an application, I'd need to account for the 73 GiB prepared-process memory use and decide how to handle searches that took seconds in this test.

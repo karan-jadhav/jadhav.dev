@@ -1,10 +1,14 @@
 import { Mdx } from "@/components/mdx-components";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { PageTransition } from "@/components/PageTransition";
+import { ReadingTools } from "@/components/ReadingTools";
 import { allPosts } from "contentlayer/generated";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
+import { articleTextTransition } from "@/lib/transitions";
 
 export const dynamic = "force-static";
 
@@ -152,7 +156,7 @@ export default async function PostPage({ params }: PostPageProps) {
         isPartOf: {
           "@type": "Blog",
           "@id": "https://jadhav.dev/blog#blog",
-          name: "Backend Engineering Blog | Karan Jadhav",
+          name: "The notebook | Karan Jadhav",
         },
         keywords: post.tags,
         articleSection: post.tags,
@@ -196,7 +200,7 @@ export default async function PostPage({ params }: PostPageProps) {
   });
 
   return (
-    <div className="writing-site">
+    <>
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: safe
@@ -206,90 +210,105 @@ export default async function PostPage({ params }: PostPageProps) {
       />
       <SiteHeader />
 
-      <main className="article-document">
-        <nav aria-label="Breadcrumb" className="article-breadcrumb">
-          <ol>
-            <li>
-              <Link href="/">Karan Jadhav</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link href="/blog">Writing</Link>
-            </li>
-          </ol>
-        </nav>
+      <PageTransition key={post.slug}>
+        <main id="main" className="article-document">
+          <nav aria-label="Breadcrumb" className="article-breadcrumb">
+            <ol>
+              <li>
+                <Link href="/" transitionTypes={["nav-back"]}>
+                  Karan Jadhav
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href="/blog" transitionTypes={["nav-back"]}>
+                  Writing
+                </Link>
+              </li>
+            </ol>
+          </nav>
 
-        <article>
-          <header className="article-header">
-            <div className="article-header__kind">Backend engineering note</div>
-            <ViewTransition
-              name={`blog-title-${post.slug.replaceAll("/", "-")}`}
-            >
-              <h1 className="article-title">{post.title}</h1>
-            </ViewTransition>
-            <ViewTransition
-              name={`blog-description-${post.slug.replaceAll("/", "-")}`}
-              share="text-morph"
-              default="none"
-            >
-              <p className="article-description">{post.description}</p>
-            </ViewTransition>
-            <div className="article-byline">
-              <span>
-                By <strong>Karan Jadhav</strong>
-              </span>
-              <time dateTime={post.date}>
-                <strong>{publishedLabel}</strong>
-              </time>
-              {post.updated && post.updated !== post.date && (
-                <time dateTime={post.updated}>
-                  Updated <strong>{modifiedLabel}</strong>
+          <article>
+            <header className="article-header">
+              <div className="article-header__kind">From the notebook</div>
+              <ViewTransition
+                name={`blog-title-${post.slug.replaceAll("/", "-")}`}
+                share={articleTextTransition}
+                default="none"
+              >
+                <h1 className="article-title">{post.title}</h1>
+              </ViewTransition>
+              <ViewTransition
+                name={`blog-description-${post.slug.replaceAll("/", "-")}`}
+                share={articleTextTransition}
+                default="none"
+              >
+                <p className="article-description">{post.description}</p>
+              </ViewTransition>
+              <div className="article-byline">
+                <span>
+                  By <strong>Karan Jadhav</strong>
+                </span>
+                <time dateTime={post.date}>
+                  <strong>{publishedLabel}</strong>
                 </time>
+                {post.updated && post.updated !== post.date && (
+                  <time dateTime={post.updated}>
+                    Updated <strong>{modifiedLabel}</strong>
+                  </time>
+                )}
+                <span>
+                  <strong>{post.readingTime} min read</strong>
+                </span>
+              </div>
+              {post.tags.length > 0 && (
+                <ul className="article-tags" aria-label="Tags">
+                  {post.tags.map((tag) => (
+                    <li key={tag}>{tag}</li>
+                  ))}
+                </ul>
               )}
-              <span>
-                <strong>{post.readingTime} min read</strong>
-              </span>
+            </header>
+
+            <ReadingTools />
+            <div className="article-layout">
+              <div className="article-body">
+                <Mdx code={post.body.code} />
+              </div>
             </div>
-            {post.tags.length > 0 && (
-              <ul className="article-tags" aria-label="Tags">
-                {post.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
+
+            {relatedPosts.length > 0 && (
+              <aside
+                className="article-related"
+                aria-labelledby="related-heading"
+              >
+                <h2 id="related-heading">Related notes</h2>
+                <ul>
+                  {relatedPosts.map((relatedPost) => (
+                    <li key={relatedPost.slug}>
+                      <Link href={relatedPost.url}>
+                        <span>{relatedPost.title}</span>
+                        <span>{relatedPost.readingTime} min →</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
             )}
-          </header>
+          </article>
 
-          <div className="article-layout">
-            <div className="article-body">
-              <Mdx code={post.body.code} />
-            </div>
-          </div>
-
-          {relatedPosts.length > 0 && (
-            <aside className="article-related" aria-labelledby="related-heading">
-              <h2 id="related-heading">Related notes</h2>
-              <ul>
-                {relatedPosts.map((relatedPost) => (
-                  <li key={relatedPost.slug}>
-                    <Link href={relatedPost.url}>
-                      <span>{relatedPost.title}</span>
-                      <span>{relatedPost.readingTime} min →</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          )}
-        </article>
-
-        <footer className="article-footer">
-          <Link href="/blog">← All writing</Link>
-          <span>
-            Questions or corrections?{" "}
-            <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>
-          </span>
-        </footer>
-      </main>
-    </div>
+          <footer className="article-footer">
+            <Link href="/blog" transitionTypes={["nav-back"]}>
+              ← All writing
+            </Link>
+            <span>
+              Questions or corrections?{" "}
+              <a href="mailto:karan@jadhav.dev">karan@jadhav.dev</a>
+            </span>
+          </footer>
+        </main>
+      </PageTransition>
+      <SiteFooter />
+    </>
   );
 }
