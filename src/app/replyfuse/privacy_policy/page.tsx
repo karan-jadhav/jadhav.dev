@@ -39,9 +39,9 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-black text-gray-200">
+    <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
       <main id="main" className="max-w-3xl mx-auto px-6 py-16">
-        <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight text-center mb-10">
+        <h1 className="font-serif text-5xl md:text-6xl text-center mb-10">
           Privacy policy
         </h1>
         <section className="space-y-10">
@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl md:text-2xl font-medium text-white">
               Introduction
             </h2>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               This policy covers the ReplyFuse prototype testing phase. We are
               committed to protecting your personal information during testing.
             </p>
@@ -61,11 +61,11 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl md:text-2xl font-medium text-white">
               Data collection
             </h2>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               We may collect limited information from users explicitly assigned
               as testers. We use this data only to test and improve ReplyFuse.
             </p>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               We do not collect personal data from anyone outside the designated
               testing group.
             </p>
@@ -76,7 +76,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl md:text-2xl font-medium text-white">
               Data use
             </h2>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               We use collected data only to improve and debug the application.
               We will not share it with third parties.
             </p>
@@ -87,7 +87,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl md:text-2xl font-medium text-white">
               Data retention
             </h2>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               We will store all testing data securely and delete it after the
               prototype phase or when a tester requests deletion.
             </p>
@@ -98,14 +98,14 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl md:text-2xl font-medium text-white">
               Contact
             </h2>
-            <p className="mt-3 text-gray-300">
+            <p className="mt-3 text-[#dcd6e1]">
               For questions or concerns about this policy, email us.
             </p>
-            <p className="mt-2 text-gray-300">
+            <p className="mt-2 text-[#dcd6e1]">
               Email:{" "}
               <a
                 href="mailto:contact@replyfuse.com"
-                className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
+                className="text-[var(--gold)] hover:text-white underline underline-offset-2"
               >
                 contact@replyfuse.com
               </a>
@@ -113,7 +113,7 @@ export default function PrivacyPolicyPage() {
           </div>
         </section>
 
-        <footer className="text-center text-gray-500 text-sm mt-12">
+        <footer className="text-center text-[var(--muted)] text-sm mt-12">
           © <CurrentYear /> ReplyFuse. All rights reserved.
         </footer>
       </main>

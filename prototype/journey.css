@@ -1,0 +1,239 @@
+.world[data-mode="6"] :is(header, .words, .actions, .veil, .track) {
+  display: none;
+}
+#journey {
+  inset: 0;
+  z-index: 4;
+  isolation: isolate;
+  overflow: hidden;
+  font:
+    550 clamp(14px, 1.26cqw, 19px) / 1.35 var(--font-body, DM),
+    Arial,
+    sans-serif;
+  color: #fff6e4;
+  container-type: size;
+  --ticket: #ffd596;
+}
+#film {
+  position: absolute;
+  pointer-events: none;
+}
+#journey::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0b071fc7, transparent 18%, transparent 65%, #0b081e96 77%, #09071dfc);
+  pointer-events: none;
+  z-index: 1;
+}
+#journey button {
+  min-height: 42px;
+  justify-content: center;
+}
+#journey button:focus-visible {
+  outline: 2px solid #fff3c9;
+  outline-offset: 4px;
+}
+.train-top,
+.train-controls,
+.train-options {
+  display: flex;
+  align-items: center;
+}
+.train-top {
+  position: absolute;
+  top: 2.4%;
+  left: 4%;
+  right: 4%;
+  z-index: 2;
+  justify-content: space-between;
+  text-shadow: 0 1px 6px #110923;
+}
+.train-top button {
+  text-shadow: inherit;
+}
+.train-controls button {
+  width: 42px;
+}
+.train-controls svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+#train-sound[aria-pressed="true"] .off,
+#train-sound[aria-pressed="false"] .on {
+  display: none;
+}
+#journey button:hover {
+  color: var(--ticket);
+}
+#journey .train-gold {
+  padding: 0.7em 1.26em;
+  border-radius: 10em;
+  background: var(--ticket);
+  color: #241530;
+  font-weight: 700;
+  gap: 0.45em;
+}
+#journey .train-gold:hover {
+  background: #ffedc4;
+  color: #281435;
+}
+#rail-title,
+.train-bottom,
+#train-time {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 5.8%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 2px 12px #0d081d;
+}
+#rail-title h2 {
+  font:
+    400 clamp(40px, min(9cqh, 10cqw), 108px) / 1 var(--font-display, Instrument),
+    serif;
+  margin: 0 0 0.31em;
+  color: #fff5db;
+}
+#rail-title em {
+  color: var(--ticket);
+}
+#train-time {
+  bottom: auto;
+  top: 10.5%;
+  font:
+    italic clamp(27px, min(5cqh, 7cqw), 58px) / 1 var(--font-display, Instrument),
+    serif;
+}
+.train-options {
+  gap: 1.7em;
+  margin-top: 2cqh;
+  font-size: clamp(14px, 1.25cqw, 20px);
+}
+#subtitles {
+  text-wrap: balance;
+  max-width: min(38em, 90cqw);
+  font-size: clamp(18px, min(2.32cqw, 3.48cqh), 36px);
+  font-weight: 550;
+  line-height: 1.28;
+}
+#speaker {
+  display: block;
+  font-size: max(0.57em, 12px);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ticket);
+  font-weight: 750;
+  margin-bottom: 0.5em;
+}
+#speaker[data-name="Codex"] {
+  color: #9edff8;
+}
+#home-prompt {
+  font-size: clamp(17px, min(2.5cqw, 3.54cqh), 34px);
+  color: #fff1d6;
+}
+#station-slot {
+  position: absolute;
+  top: 65%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+#station-slot button {
+  color: #ffe4b0;
+  flex-direction: column;
+  gap: 0.3em;
+  font-weight: 650;
+  min-width: 72px;
+  text-shadow: 0 1px 7px #100920;
+}
+#station-slot button:disabled {
+  cursor: default;
+}
+#station-slot svg {
+  color: #221433;
+  background: var(--ticket);
+  border-radius: 50%;
+  padding: 10px;
+  width: clamp(42px, 7cqh, 68px);
+  height: clamp(42px, 7cqh, 68px);
+  box-shadow:
+    0 0 0 5px #ffcb7530,
+    0 0 36px #ffbd6b80;
+}
+#station-slot :enabled svg {
+  background: #ffdf9f;
+  box-shadow:
+    0 0 0 6px #ffcb7540,
+    0 0 0 12px #ffcb7515,
+    0 0 35px #ffbd6b88;
+}
+#station-slot :enabled:hover svg {
+  background: #fff5c8;
+}
+#journey[data-scene="map"] .train-bottom {
+  bottom: 4%;
+}
+@container (max-aspect-ratio: 4/5) {
+  #subtitles {
+    font-size: clamp(17px, min(5.3cqw, 3.1cqh), 25px);
+  }
+  #journey[data-scene="map"] #subtitles {
+    font-size: clamp(15px, 2.55cqh, 21px);
+  }
+  #train-time {
+    top: 13%;
+  }
+}
+@container (max-height: 490px) {
+  .train-top {
+    top: 1%;
+  }
+  .train-bottom,
+  #rail-title {
+    bottom: 3%;
+  }
+  #subtitles,
+  #journey[data-scene="map"] #subtitles {
+    font-size: clamp(14px, 3.8cqh, 18px);
+  }
+  #speaker {
+    margin-bottom: 0.15em;
+  }
+  #station-slot {
+    top: 62%;
+  }
+  #train-time {
+    top: 5%;
+    font-size: 24px;
+  }
+  #rail-title h2 {
+    font-size: 8cqh;
+  }
+  .train-options {
+    margin-top: 1cqh;
+  }
+  #journey .train-gold {
+    padding: 0.4em 1em;
+  }
+}
+#play-train {
+  white-space: nowrap;
+}
+#play-train svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+#station-slot button:focus-visible {
+  outline: none;
+}
+#station-slot button:focus-visible svg {
+  outline: 2px solid #fff3c9;
+  outline-offset: 5px;
+}

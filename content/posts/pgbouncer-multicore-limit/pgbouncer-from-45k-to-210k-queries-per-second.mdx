@@ -1,6 +1,8 @@
 ---
 title: "PgBouncer: from 45K to 210K queries per second"
 description: "Eight PgBouncer processes reached 210K queries per second with the same 128-connection pool. PostgreSQL CPU rose from 22% to 97%."
+excerpt: "I tested up to eight PgBouncer processes with the same 128 connections."
+illustration: "/notebook/junction.svg"
 date: 2026-07-15
 tags: ["postgresql", "pgbouncer", "performance", "databases"]
 published: true
@@ -13,6 +15,8 @@ I kept the combined PostgreSQL connection budget fixed at 128. Otherwise, adding
 I ran 1, 2, 4, and 8 PgBouncer processes on the same port using `SO_REUSEPORT`.
 
 One process stopped at 45K queries per second while PostgreSQL was only at 22% CPU. Eight processes reached 210K queries per second. By then, PostgreSQL was at 97% CPU and had become the next bottleneck.
+
+<PgBouncerChart runs={props.runs} />
 
 ## Setup
 

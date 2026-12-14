@@ -28,14 +28,14 @@ const sans = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#151618",
+  themeColor: "#12101e",
   colorScheme: "dark",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://jadhav.dev"),
   title: {
-    default: "Karan Jadhav | Personal notes",
+    default: "Karan Jadhav · Senior Software Engineer in Navi Mumbai",
     template: "%s | Karan Jadhav",
   },
   description: site.description,
@@ -52,26 +52,26 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "/",
     siteName: "Karan Jadhav",
-    title: "Karan Jadhav | Personal notes",
+    title: "Karan Jadhav · Senior Software Engineer in Navi Mumbai",
     description: site.description,
     images: [
       {
         url: "/api/og?type=profile",
         width: 1200,
         height: 630,
-        alt: "Karan Jadhav, a personal journal and workshop",
+        alt: "Karan Jadhav, software engineer in Navi Mumbai",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     creator: "@IamKaranJadhav",
-    title: "Karan Jadhav | Personal notes",
+    title: "Karan Jadhav · Senior Software Engineer in Navi Mumbai",
     description: site.description,
     images: [
       {
         url: "/api/og?type=profile",
-        alt: "Karan Jadhav, a personal journal and workshop",
+        alt: "Karan Jadhav, software engineer in Navi Mumbai",
       },
     ],
   },

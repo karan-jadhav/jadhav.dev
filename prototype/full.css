@@ -1,0 +1,42 @@
+:root {
+  --font-sans: Arial, sans-serif;
+  --foreground: #fffaf3;
+  --background: #080916;
+  --chart-3: #ffbf47;
+  --chart-1: #364ce2;
+  color-scheme: dark;
+}
+html,
+body {
+  padding: 0;
+  margin: 0;
+  background: #15122b;
+}
+body .world {
+  height: 100dvh;
+  min-height: 330px;
+}
+@media (min-width: 700px) {
+  header nav a,
+  #home {
+    font-size: clamp(12px, 1.2vw, 16px);
+  }
+  .actions .modes button,
+  #tour {
+    font-size: clamp(12px, 1.15vw, 16px);
+  }
+}
+@media (min-width: 920px) {
+  body .words {
+    top: 14%;
+  }
+  body h1 {
+    font-size: clamp(72px, min(11vw, 15dvh), 140px);
+  }
+  body h2 {
+    font-size: clamp(47px, min(8vw, 10dvh), 90px);
+  }
+  body .words article p {
+    font-size: clamp(17px, min(2.3vw, 2.75dvh), 23px);
+  }
+}
