@@ -9,8 +9,7 @@ import { site } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ViewTransition } from "react";
-import { articleTextTransition } from "@/lib/transitions";
+import { ArticleTitle } from "@/components/ArticleTitle";
 
 import "./article.css";
 
@@ -222,19 +221,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <article>
               <header className="intro" id="opening" tabIndex={-1}>
                 <div className="column">
-                  <ViewTransition
-                    name={`blog-title-${post.slug.replaceAll("/", "-")}`}
-                    share={articleTextTransition}
-                    default="none"
-                  >
-                    <h1>
-                      {post.title
-                        .split(/(\b\d+(?:\.\d+)?[KM]?\b)/g)
-                        .map((part, i) =>
-                          i % 2 ? <em key={i}>{part}</em> : part,
-                        )}
-                    </h1>
-                  </ViewTransition>
+                  <ArticleTitle slug={post.slug} title={post.title} />
                   <div className="meta">
                     <time dateTime={post.date}>
                       <strong>{articleDate.format(new Date(post.date))}</strong>

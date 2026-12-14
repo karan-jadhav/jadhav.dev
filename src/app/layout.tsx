@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import localFont from "next/font/local";
 import { site } from "@/lib/site";
+import { NotebookOriginProvider } from "@/components/NotebookOrigin";
 
 const display = localFont({
   src: [
@@ -99,7 +100,7 @@ export default function RootLayout({
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        {children}
+        <NotebookOriginProvider>{children}</NotebookOriginProvider>
         <Analytics />
       </body>
     </html>

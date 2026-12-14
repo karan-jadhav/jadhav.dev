@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { AuthorLink } from "./AuthorLink";
-import { NotebookLink } from "./NotebookState";
+import { ArticleNotebookLink } from "./NotebookState";
 import { useCopy } from "./useCopy";
 
 type Panel = "contents" | "settings";
@@ -133,7 +133,7 @@ export function ReadingTools({
           <nav className="brand" aria-label="Breadcrumb">
             <AuthorLink />
             <span aria-hidden="true">/</span>
-            <NotebookLink>Notebook</NotebookLink>
+            <ArticleNotebookLink />
           </nav>
           <div className="tools" ref={tools}>
             <button
