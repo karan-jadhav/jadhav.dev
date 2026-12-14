@@ -41,10 +41,32 @@ const fonts = [
   await font("DM", "DMSans-Variable"),
 ].join("\n");
 const { html, runs, styles, full } = await portfolio();
+// The portable edition can run before Next has generated the content index.
+const urls = new Set([...html.matchAll(/href="https:\/\/jadhav\.dev(\/blog\/[^"]+)"/g)].map((m) => m[1]));
+const posts = await Promise.all(
+  [...urls].map(async (url) => {
+    const mdx = await read("../content/posts/" + url.slice(6) + ".mdx");
+    const title = mdx.match(/^title: "(.+)"$/m)?.[1];
+    const illustration = mdx.match(/^illustration: "(.+)"$/m)?.[1];
+    return {
+      url,
+      title,
+      illustration:
+        illustration && "data:image/svg+xml;base64," + (await read("../public" + illustration, "base64")),
+    };
+  }),
+);
+const paper = await read("paper.css");
 const bundle = await build({
   stdin: {
     contents: `import {mountPortfolio} from "./world.js";
-      mountPortfolio(document.querySelector(".world"), ${JSON.stringify(runs)}, new AbortController().signal, ${JSON.stringify(assets)});`,
+      const reader = {
+        posts: ${JSON.stringify(posts)},
+        select(post) {
+          document.querySelector(".article-title").textContent = post?.title ?? "";
+        },
+      };
+      mountPortfolio(document.querySelector(".world"), ${JSON.stringify(runs)}, new AbortController().signal, ${JSON.stringify(assets)}, reader);`,
     resolveDir: fileURLToPath(here("./")),
   },
   write: false,
@@ -60,8 +82,12 @@ const portableStyles = styles.replace(
 await mkdir(here("../build/"), { recursive: true });
 for (const inline of [false, true]) {
   const name = "karan-jadhav" + (inline ? ".inline" : "") + ".html";
-  const style = (inline ? "" : full) + fonts + portableStyles;
+  const style = (inline ? "" : full) + fonts + portableStyles + paper;
   const file = html
+    .replace(
+      "</main>",
+      '<div class="paper-title" aria-hidden="true"><div class="article-title"></div></div></main>',
+    )
     .replace("<!-- styles -->", () => "<style>" + style + "</style>")
     .replace("<!-- scripts -->", () => "<script>" + scripts + "</script>");
   const target = here("../build/" + name);

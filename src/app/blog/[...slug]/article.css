@@ -254,23 +254,9 @@
     z-index: 1;
     padding: clamp(45px, 6.8vw, 85px) 0 0;
   }
-  h1,
   h2 {
     font: 400 47px/1.09 var(--font-serif);
     color: #fff2dc;
-  }
-  h1 {
-    font-size: clamp(44px, 8.48vw, 70px);
-    letter-spacing: -0.021em;
-    line-height: 1.04;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  h1 em {
-    color: #ffd195;
-    font-weight: 400;
-    margin-left: 0.01em;
-    margin-right: 0.07em;
   }
   .meta {
     flex-wrap: wrap;
@@ -721,11 +707,6 @@
     }
     .intro > .column {
       padding-top: 38px;
-    }
-    h1 {
-      font-size: clamp(37px, 10.42vw, 58px);
-      line-height: 1.08;
-      text-wrap: balance;
     }
     .meta {
       margin-top: 21px;

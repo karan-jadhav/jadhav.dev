@@ -1,3 +1,4 @@
+import { allPosts } from "contentlayer/generated";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Portfolio } from "@/components/Portfolio";
@@ -18,6 +19,16 @@ const homeJsonLd = {
 
 export default async function Home() {
   const { scene, runs, styles, full } = await portfolio();
+  const posts = allPosts
+    .filter(
+      (post) => post.published && scene.includes(site.url + post.url + '"'),
+    )
+    .map(({ slug, url, title, illustration }) => ({
+      slug,
+      url,
+      title,
+      illustration,
+    }));
 
   return (
     <>
@@ -38,7 +49,11 @@ export default async function Home() {
         .portfolio-fallback a:hover{color:var(--gold)}
         #main:has(.world[data-section]) ~ .portfolio-fallback{display:none}
       `}</style>
-      <Portfolio scene={scene.replaceAll(site.url + "/", "/")} runs={runs} />
+      <Portfolio
+        scene={scene.replaceAll(site.url + "/", "/")}
+        runs={runs}
+        posts={posts}
+      />
       <nav className="portfolio-fallback" aria-label="Portfolio">
         <Link href="/about" prefetch={false}>
           About

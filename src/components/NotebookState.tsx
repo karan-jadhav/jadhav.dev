@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useNotebookOrigin } from "./NotebookOrigin";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 type ReturnPoint = {
@@ -35,6 +36,19 @@ export function NotebookLink({ children }: { children: ReactNode }) {
   return (
     <Link href="/blog" transitionTypes={["nav-back"]} scroll={!saved}>
       {children}
+    </Link>
+  );
+}
+
+export function ArticleNotebookLink() {
+  const { origin } = useNotebookOrigin();
+  if (!origin) return <NotebookLink>Notebook</NotebookLink>;
+  return (
+    <Link
+      href={`/${origin.bookmark}`}
+      transitionTypes={origin.animated ? ["page-turn"] : []}
+    >
+      {origin.bookmark === "#desk-notebook" ? "← Desk" : "← Notebook"}
     </Link>
   );
 }

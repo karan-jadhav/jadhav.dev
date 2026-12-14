@@ -1,3 +1,6 @@
+import { buildNotebook } from "./paper.js";
+import { bindNotebook } from "./notebook.js";
+import { paper } from "./page-turn.mjs";
 import { createDeskReactions } from "./desk-reactions.mjs";
 import { buildDeskProps, props, fingertip, fracture } from "./desk-props.js";
 import { buildPortrait } from "./portrait.js";
@@ -9,7 +12,7 @@ import { daybreakFrame } from "./daybreak.mjs";
 import { dialogue, dialogueFrame, deskPrompt, deskKeys, karanAt } from "./dialogue.mjs";
 import { recording as loadClip } from "./audio.mjs";
 
-export function mountPortfolio(screenEl, runs, signal, embedded = null) {
+export function mountPortfolio(screenEl, runs, signal, embedded, reader) {
   const el = (s) => screenEl.querySelector(s),
     all = (s) => [...screenEl.querySelectorAll(s)];
   const canvas = el("#city");
@@ -66,6 +69,7 @@ export function mountPortfolio(screenEl, runs, signal, embedded = null) {
       train.open(direct);
     }
     el("#go-train").onclick = () => enter(false);
+    bindNotebook({ root: screenEl, signal, reader, instant: () => true });
     if (directTrain) enter(true);
     return;
   }
@@ -617,6 +621,7 @@ uniform vec3 eye,rt,fw,up;
 uniform vec2 lens;
 uniform float T;
 uniform vec2 framing;
+uniform vec3 pageTurn;
 uniform highp int part;uniform float greeting;uniform vec3 reaction;uniform vec2 stare;uniform float toyX;uniform mat4 model;uniform vec4 haunt;
 out vec3 P;out vec4 col;out vec2 uv;
 mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -667,6 +672,20 @@ void main(){
  if(part==1||part==2||part==13){
    v+=vec3(.11,-.023,.09)*stare.x*smoothstep(.93,1.4,pos.y);
  }
+ if(part==18 && pageTurn.x>0.){
+   // Integrate the rotating tangent, keeping the arclength of each strip.
+   float t=pageTurn.x+.088*(coords.y-.5)*sin(3.14159*pageTurn.x);
+   float curl=-1.16*sin(6.2831853*t);
+   float angle=3.14159265*t+curl*(1.-coords.x)*.5;
+   float bend=.5*curl*coords.x;
+   float reach=abs(bend)<.001?1.:sin(bend)/bend;
+   v.xy+=${paper.width}*coords.x*(reach*vec2(cos(angle),sin(angle))-vec2(1.,0.));
+ }
+ if(part==19 && pageTurn.y>0.){
+   float t=pageTurn.y;
+   v.xz=turn(1.79*t)*(v.xz-vec2(1.239,.537))+mix(vec2(1.239,.537),vec2(1.591,.670),t);
+   v.y+=.064*sin(t*3.14159)-.05*t;
+ }
  v=(model*vec4(mix(v,pos,haunt.w),1.)).xyz;vec3 d=v-eye; float z=dot(d,fw);
  gl_Position=vec4(dot(d,rt)/lens.x,dot(d,up)/lens.y,z*1.0003-.038,z);
  gl_Position.xy += framing * z;
@@ -685,6 +704,7 @@ out vec4 pix;
 uniform vec3 eye;
 uniform vec2 framing;
 uniform bool painted;
+uniform vec3 pageTurn;
 uniform highp int part;
 uniform vec2 stare;uniform float T,lamp,closeUp,feedback;uniform vec4 haunt;uniform vec3 source;
 uniform sampler2D panel;
@@ -697,6 +717,23 @@ void main(){
  float m=col.w;
  if(part==1 && (haunt.z>.5||m>11.5))m=0.;
  float textureNoise=h(gl_FragCoord.xy)-.5;
+ if(part==17 || part==18 || part==23){
+   float t=pageTurn.x;
+   float edge=part==17?1.-uv.x:uv.x;
+   vec2 sampleAt=uv;
+   if(part==18)sampleAt.x=gl_FrontFacing?.5*uv.x:1.-.5*uv.x;
+   vec3 ink=texture(panel,sampleAt).rgb;
+   float gutter=1.-.33*exp(-edge*22.);
+   float fold=part==18?.67+.33*n.y+.24*n.x:1.;
+   float shade=1.;
+   if(part==23)shade=.54+.46*smoothstep(-.19,.46,uv.x-cos(3.14159*t));
+   if(part==17)shade=1.-.46*smoothstep(-.22,.26,-edge-cos(3.14159*t));
+   vec3 light=mix(vec3(.5,.47,.75),vec3(1.,.941,.875),max(lamp,pageTurn.y));
+   if(part==23)light=mix(light,vec3(1.),pageTurn.y);
+   vec3 printColor=ink*light*gutter*fold*shade;
+   pix=vec4(mix(printColor,mix(vec3(.071,.063,.118),vec3(.19,.12,.26),uv.y),smoothstep(.0,.71,pageTurn.z)),1.);
+   return;
+ }
  if(m>3.5&&m<4.5){pix=vec4((1.-.94*stare.x)*mix(texture(panel,vec2(uv.x,mix(uv.y,1.-uv.y,feedback))).rgb,vec3(.066,.086,.137),closeUp),1.);return;}
  if(m>4.5&&m<5.5){a*=texture(panel,uv).rgb;}
  vec3 lamppos=vec3(1.09,1.648,.04);
@@ -861,6 +898,7 @@ void main(){
   interior.painted = gl.getUniformLocation(interior.p, "painted");
   for (let u of [
     "framing",
+    "pageTurn",
     "part",
     "greeting",
     "reaction",
@@ -1062,6 +1100,7 @@ void main(){
       mul,
       cross,
       unit,
+      p,
       tr,
       q,
       box,
@@ -1320,15 +1359,7 @@ void main(){
     line([0.64, 0.979, 0.374], [0.64, 0.974, 0.313], 0.005, ice);
     plant(-1.392, 0.886, -0.29, 1.05);
     books(-1.56, 0.889, 0.404, 4, 1.25, true);
-    box(1.12, 0.896, 0.501, 0.53, 0.027, 0.42, chili);
-    box(1.12, 0.919, 0.5, 0.516, 0.028, 0.404, bone);
-    box(1.124, 0.935, 0.5, 0.012, 0.004, 0.395, walnut);
-    for (let i = 0; i < 9; i++) {
-      box(0.993, 0.935, 0.348 + i * 0.033, rand(0.132, 0.188), 0.004, 0.005, walnut);
-      box(1.24, 0.935, 0.348 + i * 0.033, rand(0.1, 0.193), 0.004, 0.004, walnut);
-    }
-    line([1.182, 0.952, 0.413], [1.317, 0.952, 0.706], 0.013, black);
-    tube([1.182, 0.952, 0.413], [1.161, 0.952, 0.367], 0.012, 0.002, gold);
+    printCover = buildNotebook({ box, line, tube, C, p, q, bake, paint, gold, black, chili, bone });
     const cup = C(0x327b89);
     tube([1.548, 0.887, 0.341], [1.548, 1.103, 0.341], 0.091, 0.11, cup, 18);
     line([1.548, 1.1, 0.341], [1.548, 1.106, 0.341], 0.098, C(0x291621), 18);
@@ -1350,6 +1381,8 @@ void main(){
     tube([1.087, 1.632, 0.034], [1.084, 1.621, 0.035], 0.213, 0.215, honey, 20);
     ball(1.083, 1.627, 0.043, 0.09, 0.065, 0.087, C(0xffec93, 3));
     bake();
+
+    const desktop = new Set(parts.filter((part) => !roomParts.has(part)));
 
     // Seated figure. Articulated finger groups and wrists move separately from the breathing and head rig.
     const cotton = C(0xe8dbc0),
@@ -2381,7 +2414,15 @@ void main(){
         framing = lerp(framing, focus, beat.lean);
         brightness *= 1 - 0.97 * beat.lean;
       }
-      programText(time, stream);
+      const leaf = notebook.frame;
+      if (leaf?.approach !== 1) programText(time, stream);
+      if (leaf) {
+        // Travel forward slightly ahead of the tilt to keep the book in frame.
+        const depth = mix(cam[2], leaf.camera[2], 1 - (1 - leaf.approach) ** 1.65);
+        cam = lerp(cam, leaf.camera, leaf.approach);
+        cam[2] = depth;
+        framing = lerp(framing, [0, 0], leaf.approach);
+      }
       const [x, y, z, a, r, f] = cam,
         eye = [x, y, z],
         rt = [cos(a), 0, sin(a)],
@@ -2397,9 +2438,11 @@ void main(){
           Z,
         ];
       };
+      if (leaf) notebook.placeTitle(project);
       const pr = interior;
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(pr.p);
+      gl.uniform3f(pr.pageTurn, leaf?.lift ?? 0, leaf?.pen ?? 0, leaf?.settle ?? 0);
       gl.uniform1i(pr.painted, true);
       gl.enable(gl.DEPTH_TEST);
       gl.uniform3fv(pr.eye, eye);
@@ -2428,6 +2471,8 @@ void main(){
       gl.activeTexture(gl.TEXTURE2);
       for (let m of parts) {
         if (mode === PORTFOLIO && roomParts.has(m)) continue;
+        if (m.part === 23 && !leaf) continue;
+        if (leaf?.approach === 1 && m.part !== 23 && !desktop.has(m)) continue;
         if (m.part === 31 && mode !== PORTFOLIO) continue;
         if (m.part === 32 && (mode !== PORTFOLIO || screenEl.dataset.section !== "work")) continue;
         if (m.part >= 25 && m.part <= 27 && !act?.face) continue;
@@ -2481,7 +2526,8 @@ void main(){
       const portrait =
         mode === PORTFOLIO &&
         !daybreak &&
-        portraitPose.distance < 0.1 &&
+        !leaf &&
+        portraitPose?.distance < 0.1 &&
         profile.section !== "home" &&
         profile.section !== "explore";
       if (!flight && !focusID && (mode === 5 || portrait)) locateActors(project, beat);
@@ -2503,7 +2549,7 @@ void main(){
   }
   // Keep room geometry and textures off the first waterfront frame. Direct desk
   // links and early interaction use the same initializer without waiting for idle.
-  let studyRenderer;
+  let studyRenderer, printCover;
   function drawStudy(...args) {
     studyRenderer ??= study();
     return studyRenderer(...args);
@@ -4924,6 +4970,18 @@ void main(){
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  const notebook = bindNotebook({
+    root: screenEl,
+    signal,
+    reader,
+    instant,
+    print(art) {
+      studyRenderer ??= study();
+      printCover(art);
+      dirty = true;
+    },
+  });
+
   function tick(t) {
     if (signal.aborted) return;
     const dt = last && !document.hidden ? Math.min(0.24, (t - last) / 1000) : 0;
@@ -4962,6 +5020,7 @@ void main(){
         } else if (mode === 5 && focusID === 7 && sceneT >= tourDesk) focusRoom(0);
       }
     }
+    notebook.tick(t, w / h);
     if (!paused || dirty) {
       let progress = reach === 0 ? 1 : clamp((clock - start) / reach, 0, 1);
       if (1 - progress < 0.00001) from = null;
@@ -4981,7 +5040,14 @@ void main(){
       night = cam[7];
       scan = cam[8];
       glowLevel = mix(glowLevel, litRoom ? 1 : 0, paused || pref.matches ? 1 : 1 - Math.exp(-dt * 9));
-      if (mode === PORTFOLIO) renderProfile(dt);
+      if (notebook.frame?.approach === 1) {
+        // The lens now sees only the tabletop. Skip the water reflection,
+        // second city pass and animated portrait for the rest of the turn.
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0.065, 0.052, 0.115, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        drawStudy(notebook.frame.camera, mode === PORTFOLIO ? 1 : glowLevel, false);
+      } else if (mode === PORTFOLIO) renderProfile(dt);
       else if (flight) fly();
       else if (mode === 5) {
         if (phase !== "spent" || dirty || clock - anchor < 0.63) renderDesk();
@@ -5131,9 +5197,10 @@ void main(){
   pause(paused);
   if (directTrain) setMode(6, true);
   else if (location.hash === "#city") setMode(0, true);
-  else if (["#desk", "#codex", "#loop"].includes(location.hash)) {
+  else if (["#desk", "#desk-notebook", "#codex", "#loop"].includes(location.hash)) {
     setMode(5, true);
-    if (location.hash === "#codex") focusRoom(1, true);
+    if (location.hash === "#desk-notebook") focusRoom(2, true);
+    else if (location.hash === "#codex") focusRoom(1, true);
     else if (location.hash === "#loop") {
       goLocal(8);
       focusTime = -3;
