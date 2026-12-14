@@ -1,11 +1,10 @@
 import { site } from "@/lib/site";
+import { AuthorLink } from "./AuthorLink";
 
 export function SiteFooter() {
   return (
     <footer className="site-footer shell">
-      <p>
-        Thanks for stopping by.<span className="footer-signed">Karan</span>
-      </p>
+      <AuthorLink />
       <nav aria-label="Elsewhere">
         <a href={site.github} target="_blank" rel="noreferrer">
           GitHub ↗

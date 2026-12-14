@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageTransition } from "@/components/PageTransition";
@@ -15,14 +16,17 @@ export default function NowPage() {
     <>
       <SiteHeader />
       <PageTransition>
-        <main id="main" className="shell personal-page">
-          <header className="page-intro">
-            <h1>
-              What I&apos;m up to <em>now.</em>
-            </h1>
-            <p>A September update from Navi Mumbai.</p>
-          </header>
-          <div className="personal-page-body">
+        <main id="main" className="personal-page now-page">
+          <PageIntro
+            title={
+              <>
+                What I&apos;m up to <em>now.</em>
+              </>
+            }
+          >
+            A September update from Navi Mumbai.
+          </PageIntro>
+          <div className="shell personal-page-body">
             <div className="personal-prose">
               <div className="now-date">
                 <span className="status-dot" />
@@ -60,8 +64,8 @@ export default function NowPage() {
                 </li>
               </ul>
               <p>
-                I&apos;ve written about the results in the{" "}
-                <Link href="/blog">notebook</Link> or find the code in the{" "}
+                You can read the results in the{" "}
+                <Link href="/blog">notebook</Link> and find the code in the{" "}
                 <Link href="/workshop">workshop</Link>.
               </p>
               <h2>Working on this site</h2>
@@ -70,11 +74,12 @@ export default function NowPage() {
                 backgrounds, my writing, and a few things to play with.
               </p>
               <p>
-                The homepage drawing generates a new set of lines each time you
-                change it. If you like one, you can download it as an SVG.
+                The drawing in the workshop generates a new set of lines each
+                time you change it. If you like one, you can download it as an
+                SVG.
               </p>
-              <Link href="/" className="text-link">
-                Back to the drawing ↗
+              <Link href="/workshop#drawing" className="text-link">
+                Try the drawing ↗
               </Link>
             </div>
             <aside className="personal-aside">

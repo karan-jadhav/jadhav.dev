@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AuthorLink } from "./AuthorLink";
 
 const links = [
-  ["/blog", "Writing"],
+  ["/blog", "Notebook"],
   ["/workshop", "Workshop"],
   ["/about", "About"],
   ["/now", "Now"],
@@ -15,25 +16,13 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-header__inner">
-        <Link
-          href="/"
-          className="site-header__brand"
-          aria-label="Karan Jadhav, home"
-          transitionTypes={["nav-back"]}
-        >
-          <span>
-            Karan Jadhav
-            <span className="header-home-mark" aria-hidden="true">
-              ∗
-            </span>
-          </span>
-        </Link>
+        <AuthorLink />
         <nav className="site-nav" aria-label="Primary navigation">
           {links.map(([href, label]) => (
             <Link
               key={href}
               href={href}
-              aria-current={pathname.startsWith(href) ? "page" : undefined}
+              aria-current={pathname === href ? "page" : undefined}
             >
               {label}
             </Link>

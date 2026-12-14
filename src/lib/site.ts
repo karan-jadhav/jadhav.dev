@@ -22,13 +22,6 @@ export function formatDate(date: string, full = false) {
   }).format(new Date(date));
 }
 
-export function postKind(tags: string[]) {
-  if (tags.includes("pgbouncer")) return "Connections & bottlenecks";
-  if (tags.includes("vector-search")) return "Search & scale";
-  if (tags.includes("json")) return "Python & memory";
-  return "Databases & performance";
-}
-
 export const experiments = [
   {
     number: "01",

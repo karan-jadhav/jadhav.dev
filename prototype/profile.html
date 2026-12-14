@@ -1,0 +1,199 @@
+<section id="profile" aria-label="Karan Jadhav">
+  <div class="profile-bar">
+    <button id="signature" aria-label="Karan Jadhav, home">
+      <svg width="25" height="25" viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M14 1v26M1 14h26M5 5l18 18M5 23 23 5M9 2l10 24M2 19 26 9M2 9l24 10M9 26 19 2" />
+      </svg>
+      <span>Navi Mumbai<span class="local-clock" aria-hidden="true"></span></span>
+    </button>
+    <div class="reach-me">
+      <a href="https://github.com/karan-jadhav" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+      <a href="https://www.linkedin.com/in/jadhav-karan/" target="_blank" rel="noreferrer"
+        >LinkedIn <span>↗</span></a
+      >
+      <a href="mailto:karan@jadhav.dev">Email <span>↗</span></a>
+    </div>
+  </div>
+  <button id="desk-pin" hidden>
+    <span class="desk-label">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="14" rx="2" />
+        <path d="M12 18v3m-5 0h10M7 9l3 2-3 2m5 0h5" />
+      </svg>
+      My desk
+      <svg class="desk-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" /></svg>
+    </span>
+  </button>
+  <nav class="profile-nav" aria-label="Portfolio">
+    <button data-section="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 17h20M5 21h14M6 14a6 6 0 1 1 12 0m-6-12v2m-8 1 1.5 1.5M20 5l-1.5 1.5M2 12h1m18 0h1" />
+      </svg>
+      Home
+    </button>
+    <button data-section="about">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="4.5" />
+        <path d="M3.5 21a8.5 7 0 0 1 17 0" />
+      </svg>
+      About
+    </button>
+    <button data-section="work">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="7" width="20" height="14" rx="2" />
+        <path d="M8 7V5q0-2 2-2h4q2 0 2 2v2m-14 5q10 4 20 0m-10 1v3" />
+      </svg>
+      Work
+    </button>
+    <button data-section="notebook">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 19V5q0-2.5 2.5-2.5H20V17H7a2.2 2.2 0 0 0 0 4.4h13m-1-4v3.7M9 7h7M9 10h4" />
+      </svg>
+      Notebook
+    </button>
+    <button data-section="explore">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="m17 7-3 7-7 3 3-7z" />
+      </svg>
+      Explore
+    </button>
+  </nav>
+  <div class="profile-reader" aria-live="polite">
+    <section data-page="home">
+      <h1>Karan Jadhav</h1>
+      <p>Senior Software Engineer at Morningstar</p>
+    </section>
+    <section data-page="about" hidden>
+      <h2>Hi, I’m <em>Karan.</em></h2>
+      <p class="bio">
+        I live in Navi Mumbai, India. I build backend systems for financial data at Morningstar.
+      </p>
+      <p class="bio">
+        I like digging into slow queries and figuring out why a Python script needs three gigabytes of memory.
+        I keep a notebook of the experiments I run along the way.
+      </p>
+    </section>
+    <section data-page="work" hidden>
+      <h2>
+        <svg class="daybreak" viewBox="0 0 300 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="first-light" x2="0" y2="1">
+              <stop stop-color="#fffdd1" />
+              <stop offset=".48" stop-color="#ffd68c" />
+              <stop offset="1" stop-color="#ff8c65" />
+            </linearGradient>
+            <linearGradient id="ridge">
+              <stop stop-color="#ff9470" stop-opacity="0" />
+              <stop offset=".5" stop-color="#ffb673" />
+              <stop offset="1" stop-color="#ff9470" stop-opacity="0" />
+            </linearGradient>
+            <clipPath id="hills"><path d="M0 0H300V42L199 41L172 36L166 38L146 33L116 42H0Z" /></clipPath>
+          </defs>
+          <g clip-path="url(#hills)"><circle cx="150" cy="48" r="44" fill="url(#first-light)" /></g>
+          <path
+            class="sun-ridge"
+            pathLength="1"
+            d="M1 45H80L97 41L106 43L118 42L146 35L166 40L172 38L196 42L220 41L242 45H299"
+            stroke="url(#ridge)"
+            fill="none"
+            stroke-width="1.5"
+          />
+          <path
+            class="sun-birds"
+            d="M84 22q6-1 9 3 4-5 11-4M101 12q4-1 7 2 2-3 7-3m78 11q6-1 9 2 4-4 9-3"
+            stroke="#ffdda4"
+            fill="none"
+            stroke-linecap="round"
+            stroke-width="1.35"
+          />
+        </svg>
+        Morningstar
+      </h2>
+      <p class="title-line">Senior Software Engineer · Index Technology</p>
+      <p class="bio">I work on modernizing the systems behind CRSP’s historical financial data.</p>
+      <p class="bio">
+        My work spans backend engineering, data processing and cloud infrastructure, bringing decades-old
+        systems onto modern platforms.
+      </p>
+      <dl class="past">
+        <div>
+          <dt>2021–26</dt>
+          <dd>Backend engineer at Intensel</dd>
+        </div>
+        <div>
+          <dt>2020</dt>
+          <dd>Computer Science, University of Mumbai</dd>
+        </div>
+      </dl>
+    </section>
+    <section data-page="notebook" hidden>
+      <div class="notes-title">
+        <h2>My <em>notebook.</em></h2>
+        <a href="https://jadhav.dev/blog" target="_blank" rel="noreferrer">All posts ↗</a>
+      </div>
+      <div class="featured-note">
+        <a
+          href="https://jadhav.dev/blog/pgbouncer-multicore-limit/pgbouncer-from-45k-to-210k-queries-per-second"
+          target="_blank"
+          rel="noreferrer"
+          >How far can I push PgBouncer?</a
+        >
+        <p class="context">I tested 256 clients with 128 database connections.</p>
+        <div class="process-choices" role="group" aria-label="PgBouncer processes">
+          <span>Processes</span>
+          <button aria-pressed="true">1</button>
+          <button aria-pressed="false">2</button>
+          <button aria-pressed="false">4</button>
+          <button aria-pressed="false">8</button>
+        </div>
+        <p id="result" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <div class="selected-notes">
+        <a
+          href="https://jadhav.dev/blog/turbovec-rag-vectors/turbovec-on-100m-rag-vectors"
+          target="_blank"
+          rel="noreferrer"
+          >Searching 100 million vectors</a
+        >
+        <a
+          href="https://jadhav.dev/blog/postgres-copy-ingest/1m-rows-into-postgres-in-1-29-seconds"
+          target="_blank"
+          rel="noreferrer"
+          >A million rows into Postgres, five ways</a
+        >
+        <a
+          href="https://jadhav.dev/blog/large-json-python/parser-speed-is-not-the-whole-problem"
+          target="_blank"
+          rel="noreferrer"
+          >Why my Python script needed 3.5 GB</a
+        >
+      </div>
+    </section>
+    <section data-page="explore" hidden>
+      <h2>After <em>hours.</em></h2>
+      <div class="playground" role="group" aria-label="Optional scenes">
+        <button id="go-city">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 20h20M3 20V9h5v11M8 20V4h7v16m0-10h6v10M11 7h1m-1 4h1m-1 4h1m6-2v1m0 2v1" />
+          </svg>
+          See the city in the rain
+        </button>
+        <button id="go-desk">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="14" rx="2" />
+            <path d="M12 18v3m-5 0h10M7 9l3 2-3 2m5 0h5" />
+          </svg>
+          Explore my room
+        </button>
+        <button id="go-train">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="15" rx="3" />
+            <path d="M5 11h14M12 4v7M8 18l-3 4m11-4 3 4M8.5 14.5h.2m6.6 0h.2" />
+          </svg>
+          Get Karan off the train
+        </button>
+      </div>
+    </section>
+  </div>
+</section>

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageTransition } from "@/components/PageTransition";
 import { BottleneckExperiment } from "@/components/BottleneckExperiment";
+import { GenerativeDrawing } from "@/components/GenerativeDrawing";
 import { NoteArt } from "@/components/NoteArt";
 import { personalPageMetadata, experiments, site } from "@/lib/site";
 
@@ -19,18 +21,18 @@ export default function WorkshopPage() {
     <>
       <SiteHeader />
       <PageTransition>
-        <main id="main" className="shell workshop-page">
-          <header className="page-intro">
-            <h1>
-              The <em>workshop.</em>
-            </h1>
-            <p>
-              These are the experiments behind my posts. Each one has a GitHub
-              repository if you want to run it yourself.
-            </p>
-          </header>
+        <main id="main" className="workshop-page">
+          <PageIntro
+            title={
+              <>
+                The <em>workshop.</em>
+              </>
+            }
+          >
+            Run my experiments, explore the results, or make a drawing.
+          </PageIntro>
           <section
-            className="workshop-feature"
+            className="shell workshop-feature"
             aria-labelledby="experiment-heading"
           >
             <div>
@@ -60,7 +62,7 @@ export default function WorkshopPage() {
             </div>
             <BottleneckExperiment />
           </section>
-          <div className="workshop-projects">
+          <div className="shell workshop-projects">
             {experiments.slice(1).map((experiment) => (
               <article className="workshop-project" key={experiment.number}>
                 <NoteArt kind={experiment.visual} />
@@ -87,6 +89,9 @@ export default function WorkshopPage() {
                 </div>
               </article>
             ))}
+          </div>
+          <div id="drawing" className="margin-drawing">
+            <GenerativeDrawing />
           </div>
         </main>
       </PageTransition>

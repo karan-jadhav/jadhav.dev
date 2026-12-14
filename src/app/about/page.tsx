@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageTransition } from "@/components/PageTransition";
@@ -24,37 +25,32 @@ export default function AboutPage() {
       />
       <SiteHeader />
       <PageTransition>
-        <main id="main" className="shell personal-page">
-          <header className="page-intro">
-            <h1>
-              Hello, I&apos;m <em>Karan.</em>
-            </h1>
-            <p>A software engineer in Navi Mumbai, India.</p>
-          </header>
-          <div className="personal-page-body">
+        <main id="main" className="personal-page about-page">
+          <PageIntro
+            title={
+              <>
+                Hello, I&apos;m <em>Karan.</em>
+              </>
+            }
+          >
+            Senior Software Engineer at Morningstar · Navi Mumbai, India
+          </PageIntro>
+          <div className="shell personal-page-body">
             <div className="personal-prose">
               <p>
-                Most of my work is on backends and data processing. I like
-                digging into a slow query or a program that uses more memory
-                than I expected.
+                I work on Morningstar’s Index Technology team. I’m modernizing
+                the systems behind CRSP’s historical financial data, from
+                backend services and data processing to cloud infrastructure.
               </p>
               <p>
-                Recently, I tested what happens when PgBouncer fills one CPU
-                core while Postgres still has capacity. That turned into an
-                experiment with eight processes and a{" "}
+                Outside work, I like to investigate slow queries and programs
+                that use more memory than I expect. When one PgBouncer process
+                filled a CPU core while Postgres still had capacity, I tested
+                what would happen with eight. Here’s the{" "}
                 <Link href="/blog/pgbouncer-multicore-limit/pgbouncer-from-45k-to-210k-queries-per-second">
                   write-up
                 </Link>
-                . I use this site to keep track of work like that.
-              </p>
-              <p>
-                For five years, I worked at Intensel on backend and data
-                infrastructure for climate-risk products, including geospatial
-                data and distributed processing.
-              </p>
-              <p>
-                I&apos;m now a Senior Software Engineer at Morningstar, on the
-                Index Technology team.
+                .
               </p>
               <h2>About this site</h2>
               <p>
@@ -101,11 +97,6 @@ export default function AboutPage() {
                 Navi Mumbai, India
                 <br />
                 19.03° N, 73.03° E
-              </p>
-              <p>
-                Currently at Morningstar.
-                <br />
-                Previously at Intensel.
               </p>
               <div className="aside-links">
                 <a href={`mailto:${site.email}`}>Say hello ↗</a>

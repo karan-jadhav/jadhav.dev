@@ -1,45 +1,96 @@
 "use client";
 
-import { useDeferredValue, useState, ViewTransition } from "react";
+import {
+  useDeferredValue,
+  useLayoutEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Search } from "lucide-react";
-import { NoteArt } from "./NoteArt";
-import { formatDate, postKind } from "@/lib/site";
+import { ArrowUpRight, Search, X } from "lucide-react";
+import type { Post } from "contentlayer/generated";
+import { formatDate } from "@/lib/site";
 import { articleTextTransition } from "@/lib/transitions";
+import { useNotebook } from "./NotebookState";
 
-export type ArchivePost = {
-  slug: string;
-  title: string;
-  description: string;
-  date: string;
-  tags: string[];
-  url: string;
-  readingTime: number;
-};
+type ArchivePost = Pick<
+  Post,
+  | "slug"
+  | "title"
+  | "description"
+  | "excerpt"
+  | "illustration"
+  | "date"
+  | "tags"
+  | "url"
+  | "readingTime"
+>;
+
 const filters = [
-  { label: "Everything", tag: "" },
+  { label: "All", tag: "" },
   { label: "Databases", tag: "postgresql" },
   { label: "Python", tag: "python" },
   { label: "Vector search", tag: "vector-search" },
 ];
 
+function topic(tags: string[]) {
+  if (tags.includes("vector-search")) return "Vector search";
+  if (tags.includes("postgresql")) return "PostgreSQL";
+  if (tags.includes("python")) return "Python";
+  return tags[0]?.replaceAll("-", " ");
+}
+
 export function WritingArchive({ posts }: { posts: ArchivePost[] }) {
-  const [query, setQuery] = useState("");
-  const [tag, setTag] = useState("");
-  const deferredQuery = useDeferredValue(query);
+  const { saved, remember } = useNotebook();
+  const [query, setQuery] = useState(saved?.query ?? "");
+  const [tag, setTag] = useState(saved?.tag ?? "");
+  const [expanded, setExpanded] = useState(saved?.searchOpen ?? false);
+  const searchOpen = expanded || query.length > 0;
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const [returnPoint] = useState(saved);
+  const returnLink = useRef<HTMLAnchorElement>(null);
+
+  useLayoutEffect(() => {
+    if (!returnPoint) return;
+    returnLink.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: returnPoint.scrollY, behavior: "instant" });
+  }, [returnPoint]);
+
+  function toggleSearch() {
+    if (searchOpen) {
+      setQuery("");
+      searchButton.current?.focus();
+    } else {
+      requestAnimationFrame(() => searchInput.current?.focus());
+    }
+    setExpanded(!searchOpen);
+  }
+
+  const term = useDeferredValue(query.trim().toLowerCase());
   const deferredTag = useDeferredValue(tag);
   const visible = posts.filter(
     (post) =>
       (!deferredTag || post.tags.includes(deferredTag)) &&
-      `${post.title} ${post.description} ${post.tags.join(" ")}`
+      [
+        post.title,
+        post.description,
+        post.excerpt,
+        topic(post.tags),
+        ...post.tags,
+      ]
+        .join(" ")
         .toLowerCase()
-        .includes(deferredQuery.trim().toLowerCase()),
+        .includes(term),
   );
+
   return (
     <>
-      <div className="archive-tools">
+      <div className={searchOpen ? "archive-tools expanded" : "archive-tools"}>
         <div
-          className="archive-filters"
+          className="filters"
           role="group"
           aria-label="Filter writing by topic"
         >
@@ -54,77 +105,114 @@ export function WritingArchive({ posts }: { posts: ArchivePost[] }) {
             </button>
           ))}
         </div>
-        <label className="archive-search">
-          <Search size={15} />
+        <button
+          className="small-search"
+          type="button"
+          aria-expanded={searchOpen}
+          aria-controls="notebook-search"
+          aria-label={searchOpen ? "Close search" : "Search notes"}
+          onClick={toggleSearch}
+          ref={searchButton}
+        >
+          {searchOpen ? (
+            <X aria-hidden="true" />
+          ) : (
+            <Search aria-hidden="true" />
+          )}
+        </button>
+        <label className="finder" id="notebook-search">
+          <Search size={18} aria-hidden="true" />
           <span className="sr-only">Search the notebook</span>
           <input
+            ref={searchInput}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && searchOpen) toggleSearch();
+            }}
             placeholder="Search notes"
           />
         </label>
       </div>
-      <p className="archive-count" aria-live="polite">
+      <p className="sr-only" aria-live="polite">
         {visible.length} {visible.length === 1 ? "note" : "notes"}
-        {deferredQuery || deferredTag ? " found" : " in the notebook"}
+        {term || deferredTag ? " found" : " in the notebook"}
       </p>
-      <div className="writing-archive" aria-label="Articles">
-        {visible.map((post) => (
-          <ViewTransition
-            key={post.slug}
-            update="auto"
-            enter="fade-in"
-            exit="fade-out"
-            default="none"
-          >
-            <article className="archive-entry">
-              <Link href={post.url} transitionTypes={["nav-forward"]}>
-                <time dateTime={post.date}>{formatDate(post.date)}</time>
-                <div>
-                  <ViewTransition
-                    name={`blog-title-${post.slug.replaceAll("/", "-")}`}
-                    share={articleTextTransition}
-                    default="none"
-                  >
-                    <h2>{post.title}</h2>
-                  </ViewTransition>
-                  <ViewTransition
-                    name={`blog-description-${post.slug.replaceAll("/", "-")}`}
-                    share={articleTextTransition}
-                    default="none"
-                  >
-                    <p>{post.description}</p>
-                  </ViewTransition>
-                  <div className="archive-entry-meta">
-                    <span>{postKind(post.tags)}</span>
-                    <span>{post.readingTime} min read</span>
+      <section aria-label="Articles">
+        {visible.map((post) => {
+          const subject = topic(post.tags);
+          return (
+            <ViewTransition
+              key={post.slug}
+              update="auto"
+              enter="fade-in"
+              exit="fade-out"
+              default="none"
+            >
+              <article className="entry">
+                <Link
+                  href={post.url}
+                  transitionTypes={["nav-forward"]}
+                  ref={post.slug === returnPoint?.slug ? returnLink : undefined}
+                  onNavigate={() =>
+                    remember({
+                      query,
+                      tag,
+                      searchOpen,
+                      scrollY: window.scrollY,
+                      slug: post.slug,
+                    })
+                  }
+                >
+                  <div className="illustration">
+                    <Image
+                      src={post.illustration ?? "/notebook/desk.svg"}
+                      width={264}
+                      height={168}
+                      alt=""
+                      unoptimized
+                    />
                   </div>
-                </div>
-                <NoteArt kind={post.tags.join(" ")} />
-                <ArrowUpRight size={19} />
-              </Link>
-            </article>
-          </ViewTransition>
-        ))}
+                  <div>
+                    <div className="info">
+                      {subject && <b>{subject}</b>}
+                      <time dateTime={post.date}>{formatDate(post.date)}</time>
+                      <span>{post.readingTime} min</span>
+                    </div>
+                    <ViewTransition
+                      name={`blog-title-${post.slug.replaceAll("/", "-")}`}
+                      share={articleTextTransition}
+                      default="none"
+                    >
+                      <h2>{post.title}</h2>
+                    </ViewTransition>
+                    <p>{post.excerpt ?? post.description}</p>
+                  </div>
+                  <ArrowUpRight className="open" size={21} aria-hidden="true" />
+                </Link>
+              </article>
+            </ViewTransition>
+          );
+        })}
         {visible.length === 0 && (
           <ViewTransition enter="fade-in" exit="fade-out" default="none">
-            <div className="archive-empty">
-              <h2>No matching notes.</h2>
-              <p>Try another search or clear the filters.</p>
+            <div className="no-results">
+              <h2>No notes match.</h2>
               <button
                 type="button"
                 onClick={() => {
                   setQuery("");
                   setTag("");
+                  searchInput.current?.focus();
                 }}
               >
-                Show all writing
+                Show all notes
               </button>
             </div>
           </ViewTransition>
         )}
-      </div>
+      </section>
     </>
   );
 }

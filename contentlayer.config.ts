@@ -1,5 +1,6 @@
 import { defineDocumentType, makeSource } from "contentlayer2/source-files";
 import rehypePrettyCode from "rehype-pretty-code";
+import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 
 export const Post = defineDocumentType(() => ({
@@ -14,6 +15,14 @@ export const Post = defineDocumentType(() => ({
     description: {
       type: "string",
       required: true,
+    },
+    excerpt: {
+      type: "string",
+      required: false,
+    },
+    illustration: {
+      type: "string",
+      required: false,
     },
     seoTitle: {
       type: "string",
@@ -72,6 +81,7 @@ export default makeSource({
   mdx: {
     remarkPlugins: [remarkGfm],
     rehypePlugins: [
+      rehypeSlug,
       [
         rehypePrettyCode,
         {

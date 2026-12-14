@@ -1,10 +1,11 @@
 import { allPosts } from "contentlayer/generated";
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
+import Link from "next/link";
+import { AuthorLink } from "@/components/AuthorLink";
 import { PageTransition } from "@/components/PageTransition";
 import { WritingArchive } from "@/components/WritingArchive";
-import { personalPageMetadata } from "@/lib/site";
+import { personalPageMetadata, site } from "@/lib/site";
+import "./notebook.css";
 
 export const dynamic = "force-static";
 const description =
@@ -50,34 +51,62 @@ export default function BlogPage() {
           __html: JSON.stringify(blogJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <SiteHeader />
       <PageTransition>
-        <main id="main" className="writing-index shell">
-          <header className="page-intro">
-            <h1>
-              The <em>notebook.</em>
-            </h1>
-            <p>
-              Notes from my software experiments. What I tried, what happened,
-              and the code to run it yourself.
-            </p>
+        <div className="notebook">
+          <header className="top">
+            <nav aria-label="Primary navigation">
+              <AuthorLink />
+              <div className="elsewhere">
+                <Link href="/about">About</Link>
+                <Link href="/workshop" className="workshop">
+                  Workshop
+                </Link>
+                <a href={site.github} target="_blank" rel="noreferrer">
+                  GitHub <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </nav>
           </header>
-          <WritingArchive
-            posts={posts.map(
-              ({ slug, title, description, date, tags, url, readingTime }) => ({
-                slug,
-                title,
-                description,
-                date,
-                tags,
-                url,
-                readingTime,
-              }),
-            )}
-          />
-        </main>
+          <main id="main">
+            <header className="cover">
+              <svg
+                className="horizon"
+                viewBox="0 0 1480 330"
+                aria-hidden="true"
+              >
+                <use href="/article-creek.svg#skyline" />
+                <use href="/article-creek.svg#train" className="train" />
+                <use href="/article-creek.svg#shore" />
+              </svg>
+              <div className="wrap">
+                <h1>
+                  My <em>notebook.</em>
+                </h1>
+                <p>Benchmarks I’ve run and the code to try them yourself.</p>
+              </div>
+            </header>
+            <div className="wrap">
+              <WritingArchive
+                posts={posts.map((post) => ({
+                  slug: post.slug,
+                  title: post.title,
+                  description: post.description,
+                  excerpt: post.excerpt,
+                  illustration: post.illustration,
+                  date: post.date,
+                  tags: post.tags,
+                  url: post.url,
+                  readingTime: post.readingTime,
+                }))}
+              />
+            </div>
+          </main>
+          <footer className="wrap notebook-footer">
+            <AuthorLink />
+            <a href={`mailto:${site.email}`}>{site.email} ↗</a>
+          </footer>
+        </div>
       </PageTransition>
-      <SiteFooter />
     </>
   );
 }

@@ -30,8 +30,8 @@ export async function GET(request: Request) {
 
   if (type === "blog") {
     card = {
-      eyebrow: "Writing",
-      title: "The notebook.",
+      eyebrow: "Notebook",
+      title: "My notebook.",
       description:
         "My PostgreSQL, Python, and vector-search experiments, with results and code.",
       labels: ["Benchmarks", "Data systems", "Performance"],
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
       eyebrow: "About me",
       title: "Hello, I'm Karan.",
       description:
-        "I'm a software engineer in Navi Mumbai, working on Morningstar's Index Technology team. Previously at Intensel.",
+        "I work on Morningstar’s Index Technology team in Navi Mumbai, modernizing the systems behind CRSP’s historical financial data.",
       labels: ["About", "Karan Jadhav"],
     };
   } else if (type === "now") {
