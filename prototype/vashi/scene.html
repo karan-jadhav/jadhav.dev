@@ -1,0 +1,43 @@
+<div class="district" data-mode="loading">
+  <canvas
+    class="city"
+    tabindex="0"
+    aria-label="Vashi. Drag to turn, scroll to zoom. Choose a landmark to walk, then move with WASD or the arrow keys."
+  ></canvas>
+  <div class="bar">
+    <a href="/#explore" class="exit"
+      ><svg viewBox="0 0 24 24"><path d="M10 5 3 12l7 7M3 12h18" /></svg>Explore</a
+    >
+    <button class="return" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16" /></svg>Map
+    </button>
+    <button class="reset" aria-label="Reset view" title="Reset view (R)">
+      <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6" /></svg>
+    </button>
+  </div>
+  <div class="heading">
+    <h1>Vashi</h1>
+    <span>Navi Mumbai</span>
+  </div>
+  <div class="pins"></div>
+  <div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
+  <div class="bottom">
+    <button class="go">
+      <svg viewBox="0 0 24 24">
+        <circle cx="14" cy="4" r="1.8" />
+        <path d="m7 21 4-5 1-8 5 4h3M5 13l2-4 5-1m-1 5 5 4 1 5" /></svg
+      ><span>Walk from the station</span>
+    </button>
+    <p class="hint">Building Vashi…</p>
+  </div>
+  <div class="joystick" hidden><i></i></div>
+  <button class="mini" hidden title="View district (M)" aria-label="View district">
+    <canvas width="336" height="336"></canvas>
+  </button>
+  <div class="credits">
+    <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank"
+      >© OpenStreetMap contributors</a
+    >
+    · <a class="extract" href="/vashi-map.json" download="vashi-map.json">Map data</a>
+  </div>
+</div>
