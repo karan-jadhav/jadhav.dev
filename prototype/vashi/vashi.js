@@ -1,6 +1,8 @@
 import { car, cityBus, rickshaw, scooter } from "./transport.js";
 import { shops, station, northRoad, hotelRoad } from "./streets.mjs";
 import { streetscape } from "./streetscape.js";
+import { skyline } from "./skyline.js";
+import { core, mapped, inVashi } from "./world.mjs";
 import { mesh } from "./draw.js";
 import { polygons, paths, contains, roofAt, places } from "./district.mjs";
 import { build } from "./buildings.js";
@@ -108,6 +110,7 @@ export function city(view) {
       })
     )
       return;
+    if (!inVashi(x, z)) return;
     things.push({ b, x, z, yaw });
     if (r) {
       g.beginPath();
@@ -122,11 +125,14 @@ export function city(view) {
   const auto = make(rickshaw),
     bus = make(cityBus);
   const train = make(coach);
+  const outer = skyline(view);
   const area = make((m) => {
-    m.q([-720, 0, -720], [720, 0, -720], [720, 0, 720], [-720, 0, 720], 0, 4);
+    const [l, b, r, t] = core;
+    m.q([l, 0, b], [r, 0, b], [r, 0, t], [l, 0, t], 0, 4);
   });
   for (const b of polygons) {
     if (b.height) {
+      if (!mapped.includes(b)) continue;
       const central = Math.abs(b.x + 65) < 430 && Math.abs(b.z) < 355;
       blocks.push({ ...b, b: make((m) => build(m, b, central)) });
     } else if (b.kind === "green") {
@@ -185,6 +191,10 @@ export function city(view) {
       let prev;
       for (let i = 0; i < route.length; i += 23) {
         const [x, z, yaw] = route.position(i);
+        if (!inVashi(x, z)) {
+          prev = null;
+          continue;
+        }
         const px = x + Math.cos(yaw) * 2.7,
           pz = z - Math.sin(yaw) * 2.7;
         m.box(px, 3.6, pz, 0.17, 7.26, 0.17, night);
@@ -267,7 +277,7 @@ export function city(view) {
     for (let j = 0; j < 1600; j++) {
       const x = -688 + rnd() * 1020,
         z = -606 + rnd() * 373;
-      if (!wetland || !contains(wetland, x, z)) continue;
+      if (!wetland || !inVashi(x, z) || !contains(wetland, x, z)) continue;
       const r = 5 + rnd() * 8;
       m.ball(x, 1.5, z, r, 2 + r * 0.33, r, [0x394349, 0x454854, 0x303e48, 0x4a514e][j % 4], 5, 3);
     }
@@ -276,25 +286,32 @@ export function city(view) {
   return {
     plan: pavement,
     render(cam, time) {
-      const [ex, ey, ez] = cam.eye,
+      const [ex, , ez] = cam.eye,
         fx = Math.sin(cam.yaw),
         fz = Math.cos(cam.yaw);
-      const aerial = ey > 30;
-      view.draw(area);
-      if (aerial || ez < -160) view.draw(mangroves);
-      for (const b of blocks) {
-        const dx = b.x - ex,
-          dz = b.z - ez;
-        if (
-          !aerial &&
-          (dx * fx + dz * fz < -Math.max(60, b.right - b.left + b.top - b.bottom) ||
-            dx * dx + dz * dz > 510 * 510)
-        )
-          continue;
-        view.draw(b.b);
+      const aerial = cam.back === undefined;
+      const [cx, cz] = cam.center ?? [ex, ez];
+      const radius = aerial ? 1000 : 670;
+      const local =
+        cx > core[0] - radius && cx < core[2] + radius && cz > core[1] - radius && cz < core[3] + radius;
+      if (local) {
+        view.draw(area);
+        if (aerial || ez < -160) view.draw(mangroves);
+        for (const b of blocks) {
+          const dx = b.x - ex,
+            dz = b.z - ez;
+          if (
+            !aerial &&
+            (dx * fx + dz * fz < -Math.max(60, b.right - b.left + b.top - b.bottom) ||
+              dx * dx + dz * dz > 510 * 510)
+          )
+            continue;
+          if (view.visible(b.x, 35, b.z, (b.right - b.left) / 2 + 8, 35, (b.top - b.bottom) / 2 + 8))
+            view.draw(b.b);
+        }
+        view.draw(overhead);
+        view.draw(streets);
       }
-      view.draw(overhead);
-      view.draw(streets);
       const range = aerial ? 1040 : 195;
       const batches = new Set();
       function draw(b, x, z, angle) {
@@ -302,6 +319,7 @@ export function city(view) {
           dz = z - ez,
           r2 = dx * dx + dz * dz;
         if (r2 > range * range || (!aerial && (dx * fx + dz * fz < -6 || r2 < 3))) return;
+        if (!view.visible(x, 6, z, 9, 7, 9)) return;
         if (b.commuter && (aerial || r2 > 90 * 90 || (r2 < 49 && Math.abs(dx * fz - dz * fx) < 1.33))) return;
         if (!aerial && r2 < 64 && trees.includes(b) && Math.abs(dx * fz - dz * fx) < 1.4) return;
         if (aerial || r2 > 107 * 107) b = far.get(b) ?? b;
@@ -309,22 +327,26 @@ export function city(view) {
         b.instances.push(x, z, Math.cos(angle), Math.sin(angle));
         batches.add(b);
       }
-      for (const { b, x, z, yaw } of things) draw(b, x, z, yaw);
-      if (!aerial)
-        commuters.forEach(({ route, speed, offset }, i) => {
-          const d = (offset * route.length + time * speed) % route.length;
-          const [x, z, yaw] = route.position(i % 2 ? d : route.length - d);
-          draw(gait[i % 5][Math.floor(d * 6) % 8], x, z, yaw + (i % 2 ? 0 : Math.PI));
-        });
-      for (const path of moving) {
-        const { length, position } = path.route;
-        const count = path.train ? 7 : Math.floor(length / 49);
-        for (let i = 0; i < count; i++) {
-          const s = path.train
-            ? ((time * 17 + 239) % (length + 125)) - i * 16
-            : (i * 49 + time * 10) % length;
-          const pos = position(s);
-          if (pos) draw(path.train ? train : i % 4 === 2 ? auto : cars[i % 4], ...pos);
+      outer(cam, time, draw, { cars, trees, pole });
+      if (local) {
+        for (const { b, x, z, yaw } of things) draw(b, x, z, yaw);
+        if (!aerial)
+          commuters.forEach(({ route, speed, offset }, i) => {
+            const d = (offset * route.length + time * speed) % route.length;
+            const [x, z, yaw] = route.position(i % 2 ? d : route.length - d);
+            draw(gait[i % 5][Math.floor(d * 6) % 8], x, z, yaw + (i % 2 ? 0 : Math.PI));
+          });
+        for (const path of moving) {
+          const { length, position } = path.route;
+          const count = path.train ? 7 : Math.floor(length / 49);
+          for (let i = 0; i < count; i++) {
+            const s = path.train
+              ? ((time * 17 + 239) % (length + 125)) - i * 16
+              : (i * 49 + time * 10) % length;
+            const pos = position(s);
+            if (pos && inVashi(pos[0], pos[1]))
+              draw(path.train ? train : i % 4 === 2 ? auto : cars[i % 4], ...pos);
+          }
         }
       }
       for (const b of batches) {

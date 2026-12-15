@@ -62,7 +62,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.district :is(.heading, .bar, .bottom, .pins, .zoom, .mini, .joystick, .credits) {
+.district :is(.heading, .bar, .bottom, .pins, .zoom, .mini, .grip, .joystick, .credits) {
   position: absolute;
   z-index: 2;
 }
@@ -143,7 +143,12 @@
   bottom: 6.6%;
   font-size: clamp(13px, 1.75cqw, 18px);
 }
-.district button.go {
+.district .modes {
+  display: flex;
+  justify-content: center;
+  gap: 0.65em;
+}
+.district .modes button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -158,7 +163,13 @@
   font-size: 1.14em;
   box-shadow: 0 4px 19px #3116335c;
 }
-.district button.go:hover {
+.district button.go {
+  color: #fff3df;
+  background: #211b35ed;
+  box-shadow: 0 0 0 1px #fff2db65;
+}
+.district .modes button:hover {
+  color: #291c2c;
   background: #ffebc3;
 }
 .district .hint {
@@ -204,7 +215,7 @@
   color: #231733;
 }
 .district .mini {
-  right: 3.2%;
+  left: 3.2%;
   bottom: 8%;
   height: clamp(100px, min(22cqh, 22cqw), 174px);
   aspect-ratio: 1;
@@ -217,6 +228,48 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+.district .stats {
+  font-size: clamp(12px, 1.3cqw, 16px);
+  font-variant-numeric: tabular-nums;
+  color: #ffdf9c;
+  text-shadow: 0 1px 4px #190e2e;
+  margin-top: 0.28em;
+  white-space: pre;
+}
+.district .grip {
+  bottom: 9%;
+  right: 4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(78px, 12cqw, 102px);
+  aspect-ratio: 1;
+  gap: 0.25em;
+  border-radius: 50%;
+  background: #ffda9b;
+  color: #25172b;
+  font-size: clamp(13px, 1.75cqw, 16px);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 4px #2a1d385c,
+    0 0 0 5px #ffdf9cad,
+    0 4px 18px #24122b80;
+  -webkit-touch-callout: none;
+}
+.district .grip svg {
+  width: 1.75em;
+}
+.district .grip:hover {
+  background: #fff0c7;
+}
+.district .grip[aria-pressed="true"] {
+  background: #2a1c38e6;
+  color: #ffda9b;
+  box-shadow:
+    0 0 0 3px #ffce77,
+    0 0 25px #ff971584;
 }
 .district .joystick {
   left: 5%;
@@ -260,7 +313,7 @@
   max-width: 55%;
   line-height: 1.55;
 }
-.district[data-mode="loading"] :is(.zoom, .go, .pins) {
+.district[data-mode="loading"] :is(.zoom, .modes, .pins) {
   display: none;
 }
 @container (max-width:600px) {
@@ -273,25 +326,21 @@
   .district[data-mode="walk"] .heading {
     top: 11%;
   }
+  .district .modes button {
+    font-size: 1em;
+    padding: 0.7em 1em;
+  }
   .district[data-mode="walk"] .bottom {
-    bottom: 7%;
-    top: auto;
-  }
-  .district[data-mode="walk"] .hint {
-    max-width: 39%;
-    margin-left: 8%;
-  }
-  .district[data-mode="walk"]:has(.joystick:not([hidden])) .bottom {
-    top: 16%;
+    top: 19%;
     bottom: auto;
   }
-  .district[data-mode="walk"]:has(.joystick:not([hidden])) .hint {
+  .district[data-mode="walk"] .hint {
     margin: auto;
     max-width: 78%;
   }
   .district .zoom {
     top: auto;
-    bottom: 13%;
+    bottom: max(17%, 134px);
     transform: none;
     right: 2.5%;
   }
@@ -305,5 +354,11 @@
   }
   .district .hint {
     max-width: 76%;
+  }
+}
+@container (max-width:360px) {
+  .district .modes button {
+    padding-inline: 0.7em;
+    gap: 0.4em;
   }
 }

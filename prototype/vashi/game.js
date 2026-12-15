@@ -2,18 +2,9 @@ import data from "../../public/vashi-map.json" with { type: "json" };
 import { renderer } from "./draw.js";
 import { city } from "./vashi.js";
 import { walker } from "./karan.js";
-import {
-  clamp,
-  move,
-  nearest,
-  places,
-  polygons,
-  roofAt,
-  spawn,
-  streetCamera,
-  walkable,
-  limits,
-} from "./district.mjs";
+import { buildingAt, canWalk, size, nearby, mapped, inVashi } from "./world.mjs";
+import { swingStart, takeOff, chase, fly, streetLevel, walkRoof } from "./swing.mjs";
+import { clamp, move, nearest, places, polygons, spawn, streetCamera } from "./district.mjs";
 
 export function play(root) {
   const $ = (s) => root.querySelector(s);
@@ -21,6 +12,8 @@ export function play(root) {
     canvas = $(".city"),
     pins = $(".pins"),
     mini = $(".mini"),
+    grip = $(".grip"),
+    stats = $(".stats"),
     stick = $(".joystick");
   const link = $(".extract");
   if (location.protocol === "file:" || link.getAttribute("href") === "#data") {
@@ -44,12 +37,14 @@ export function play(root) {
     clock = 0,
     walking = false,
     cam,
+    landing,
     orbit,
     chosen,
     p = spawn(),
     pitch = 0.058;
   let drag = null,
     joy = null,
+    gripId = null,
     side = 0,
     forward = 0,
     touched = coarse,
@@ -66,29 +61,45 @@ export function play(root) {
   });
   function ui() {
     arena.dataset.mode = walking ? "walk" : "map";
-    $(".zoom").hidden = pins.hidden = $(".go").hidden = walking;
-    $(".return").hidden = mini.hidden = !walking;
+    $(".zoom").hidden = pins.hidden = $(".modes").hidden = walking;
+    $(".return").hidden = grip.hidden = !walking;
+    mini.hidden = !walking || touched;
     stick.hidden = !walking || !touched;
+    stats.hidden = !walking || !p.air || !!p.air.ready;
     if (!walking) {
       $("h1").textContent = "Vashi";
       $(".go span").textContent = chosen ? "Walk here" : "Walk from the station";
+      $(".launch span").textContent = chosen ? "Swing here" : "Swing";
     }
-    $(".hint").textContent = walking
-      ? touched
-        ? "Use the joystick to walk · Drag to look around"
-        : "WASD to walk · Shift to run · Drag to look · M for map"
-      : "Drag to orbit · Pick a landmark or tap a street";
+    let hint = "Drag to orbit · Pick a landmark or tap a street";
+    if (walking) {
+      if (p.air)
+        hint = touched
+          ? "Hold Swing · Steer with the joystick · Let go to fly"
+          : "Hold Space to swing · A / D to steer · Release to fly";
+      else
+        hint = touched
+          ? "Joystick to walk · Drag to look · Hold Swing to launch"
+          : "WASD to walk · Shift to run · Drag to look · Hold Space to swing";
+    }
+    if (p.air && !p.air.ready)
+      hint = touched
+        ? "Push forward to build speed · Release on the way up"
+        : "W to build speed · Release on the way up · W in free fall to dive";
+    $(".hint").textContent = hint;
     remind = performance.now() + 5500;
     dirty = true;
   }
   function clear() {
     keys.clear();
-    drag = joy = null;
+    gripId = drag = joy = null;
+    showGrip();
     side = forward = 0;
     stick.firstElementChild.style.transform = "";
   }
   function reset() {
     p = spawn();
+    landing = null;
     chosen = false;
     walking = false;
     clear();
@@ -96,6 +107,8 @@ export function play(root) {
     ui();
   }
   function map() {
+    landing = null;
+    if (p.y !== undefined) p = streetLevel(p);
     walking = false;
     chosen = true;
     clear();
@@ -107,11 +120,39 @@ export function play(root) {
   }
   function walk(place) {
     if (place) p = spawn(place);
+    landing = null;
     clear();
     walking = true;
     pitch = 0.058;
     ui();
     canvas.focus({ preventScroll: true });
+  }
+  function startSwing(here = false) {
+    if (!here) p = swingStart();
+    else {
+      takeOff(p);
+      p.air.ready = true;
+    }
+    walk();
+  }
+  const holding = () => keys.has("Space") || keys.has("Enter") || gripId !== null;
+  function showGrip() {
+    grip.setAttribute("aria-pressed", String(holding()));
+    grip.querySelector("span").textContent = holding() ? "Release" : "Swing";
+    dirty = true;
+  }
+  function grab() {
+    landing = null;
+    if (!walking) {
+      if (chosen) takeOff(p);
+      else p = swingStart();
+      walking = true;
+      canvas.focus({ preventScroll: true });
+    }
+    if (!p.air) takeOff(p);
+    p.air.ready = false;
+    showGrip();
+    ui();
   }
   function zoom(by) {
     orbit.radius = clamp(orbit.radius * by, 100, 692);
@@ -119,9 +160,18 @@ export function play(root) {
   }
   function keyDown(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === "Space" || (e.code === "Enter" && e.target === grip)) {
+      if (e.target.closest?.("a,button") && e.target !== grip) return;
+      e.preventDefault();
+      if (!e.repeat) {
+        keys.add(e.code);
+        grab();
+      }
+      return;
+    }
     if (e.code.startsWith("Arrow")) e.preventDefault();
     if (e.repeat) return;
-    keys.add(e.code);
+    if (e.code !== "Enter") keys.add(e.code);
     if (e.code === "KeyR") reset();
     if (e.code === "KeyM" || (e.code === "Escape" && walking)) {
       if (walking) map();
@@ -146,7 +196,7 @@ export function play(root) {
     for (let i = 1; i <= 200; i++) {
       const x = cam.eye[0] + (dx * i) / 200,
         z = cam.eye[2] + (dz * i) / 200;
-      const roof = roofAt(x, z);
+      const roof = buildingAt(x, z);
       if (roof && roof.height >= cam.eye[1] * (1 - i / 200)) {
         const match = places.find((s) => s.id === roof.id);
         if (match) {
@@ -160,7 +210,7 @@ export function play(root) {
     for (let i = end; i > 0; i--) {
       const x = cam.eye[0] + (dx * i) / 200,
         z = cam.eye[2] + (dz * i) / 200;
-      if (walkable(x, z)) {
+      if (canWalk(x, z)) {
         p = spawn({ point: [x, z], aim: [x + Math.sin(cam.yaw), z + Math.cos(cam.yaw)] });
         chosen = true;
         ui();
@@ -169,12 +219,16 @@ export function play(root) {
     }
   }
   function startAtLandmark() {
+    if (location.hash === "#swing") return startSwing();
     const start = places.find((place) => place.slug === location.hash.slice(1));
     if (start) walk(start);
   }
   listen(window, "hashchange", startAtLandmark);
   listen(window, "keydown", keyDown);
-  listen(window, "keyup", (e) => keys.delete(e.code));
+  listen(window, "keyup", (e) => {
+    keys.delete(e.code);
+    if (e.code === "Space" || e.code === "Enter") showGrip();
+  });
   listen(window, "blur", clear);
   listen(window, "resize", () => {
     dirty = true;
@@ -185,6 +239,32 @@ export function play(root) {
     dirty = true;
   });
   listen($(".go"), "click", () => walk());
+  listen($(".launch"), "click", () => startSwing(chosen));
+  listen(
+    arena,
+    "pointerdown",
+    (e) => {
+      if (e.pointerType === "touch" && !touched) {
+        touched = true;
+        ui();
+      }
+    },
+    { capture: true },
+  );
+  listen(grip, "pointerdown", (e) => {
+    if (gripId !== null || e.button !== 0) return;
+    e.preventDefault();
+    gripId = e.pointerId;
+    grip.setPointerCapture(gripId);
+    grab();
+  });
+  listen(grip, "lostpointercapture", (e) => {
+    if (gripId === e.pointerId) {
+      gripId = null;
+      showGrip();
+    }
+  });
+  listen(grip, "contextmenu", (e) => e.preventDefault());
   listen($(".return"), "click", map);
   listen(mini, "click", map);
   listen($(".reset"), "click", reset);
@@ -203,10 +283,6 @@ export function play(root) {
   );
   listen(canvas, "pointerdown", (e) => {
     if (drag || e.button !== 0) return;
-    if (e.pointerType === "touch" && !touched) {
-      touched = true;
-      ui();
-    }
     canvas.setPointerCapture(e.pointerId);
     drag = {
       id: e.pointerId,
@@ -223,8 +299,9 @@ export function play(root) {
       dy = e.clientY - drag.y;
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) drag.moved = true;
     if (walking) {
-      p.yaw -= dx * 0.007;
-      pitch = clamp(pitch + dy * 0.004, -0.73, 0.56);
+      if (p.air) p.air.aim = clamp(p.air.aim - dx * 0.007, -Math.PI, Math.PI);
+      else p.yaw -= dx * 0.007;
+      if (p.y === undefined) pitch = clamp(pitch + dy * 0.004, -0.73, 0.56);
     } else {
       orbit.yaw -= dx * 0.007;
       orbit.angle = clamp(orbit.angle + dy * 0.004, 0.39, 1.44);
@@ -289,13 +366,40 @@ export function play(root) {
     g.translate(168, 168);
     g.scale(1.304, 1.304);
     g.translate(-p.x, -p.z);
-    for (const b of polygons) {
+    nearby(p.x, p.z, 132, (cell) => {
+      g.fillStyle = "#524759";
+      g.fillRect(cell.x, cell.z, size, size);
+      g.fillStyle = "#998284";
+      g.fillRect(cell.x + 10, cell.z + 10, size - 20, size - 20);
+      if (cell.park) {
+        g.fillStyle = "#516b60";
+        g.fillRect(cell.x + cell.park.x, cell.z + cell.park.z, cell.park.w, cell.park.d);
+      }
+      g.fillStyle = "#ebcdb1";
+      for (const b of cell.towers) g.fillRect(b.left, b.bottom, b.right - b.left, b.top - b.bottom);
+    });
+    for (const b of mapped) {
       if (!b.height || b.left > p.x + 130 || b.right < p.x - 130 || b.bottom > p.z + 130 || b.top < p.z - 130)
         continue;
       g.fillStyle = b.name ? "#ffbe72" : "#e9c7ad";
       g.beginPath();
       for (const q of b.ring) g.lineTo(...q);
       g.fill();
+    }
+    const hook = p.air?.line?.hook;
+    if (hook) {
+      g.beginPath();
+      g.moveTo(p.x, p.z);
+      g.lineTo(hook.x, hook.z);
+      g.strokeStyle = "#ffad22";
+      g.lineWidth = 2;
+      g.stroke();
+      g.beginPath();
+      g.arc(hook.x, hook.z, 5, 0, Math.PI * 2);
+      g.fillStyle = "#ffac19";
+      g.fill();
+      g.strokeStyle = "#35233c";
+      g.stroke();
     }
     g.restore();
     g.restore();
@@ -331,7 +435,13 @@ export function play(root) {
     const used = [];
     for (const { b, place, building } of labels) {
       const [x, y, z] = project([place.pin[0], building.height + 3, place.pin[1]]);
-      b.hidden = z <= 0 || x < -9 || x > w + 9 || y < 0 || y > h * 0.86;
+      b.hidden =
+        Math.hypot(place.pin[0] - orbit.x, place.pin[1] - orbit.z) > 1050 ||
+        z <= 0 ||
+        x < -9 ||
+        x > w + 9 ||
+        y < 0 ||
+        y > h * 0.86;
       if (b.hidden) continue;
       const ww = b.offsetWidth,
         hh = b.offsetHeight;
@@ -383,19 +493,52 @@ export function play(root) {
     }
     const a = w / h;
     if (walking) {
-      cam = streetCamera(p, pitch, 5.6);
-      cam.fov = 0.565 + cam.widen + Math.max(0, 1 - a) * 0.36;
+      if (p.y !== undefined) cam = chase(p, a, reduce);
+      else {
+        cam = streetCamera(p, pitch, 5.6, buildingAt);
+        cam.fov = 0.565 + cam.widen + Math.max(0, 1 - a) * 0.36;
+      }
+      if (landing) {
+        // Settle the horizon and lens after touchdown. Keep the ground
+        // camera's wall clearance, especially in the side passage.
+        landing.remaining = Math.max(0, landing.remaining - dt / 0.45);
+        const t = landing.remaining ** 2;
+        for (const k of ["pitch", "roll", "fov"]) cam[k] += (landing.cam[k] - cam[k]) * t;
+        cam.eye[1] += Math.max(0, landing.cam.eye[1] - cam.eye[1]) * t;
+        if (!t) landing = null;
+      }
+      if (!stats.hidden) {
+        const speed = Math.round(3.6 * Math.hypot(p.speed, p.air.vy));
+        stats.textContent = speed + " km/h  ·  " + Math.round(p.y) + " m";
+      }
       const { place, distance } = nearest(p.x, p.z);
-      const name = distance > 100 ? "Sector 30A" : place.name;
+      const name = !inVashi(p.x, p.z)
+        ? "Skyline · " + (Math.hypot(p.x, p.z) / 1000).toFixed(1) + " km to Vashi"
+        : distance > 100
+          ? "Sector 30A"
+          : place.name;
       if ($("h1").textContent !== name) $("h1").textContent = name;
-      if (performance.now() > remind) $(".hint").textContent = "";
+      if (!p.air?.ready && performance.now() > remind) $(".hint").textContent = "";
     } else {
       const { x, z, angle, yaw } = orbit;
+      const local = inVashi(x, z);
+      const title = local ? "Vashi" : "Skyline";
+      if ($("h1").textContent !== title) $("h1").textContent = title;
+      const subtitle = local ? "Navi Mumbai" : "Generated city";
+      if ($(".heading span").textContent !== subtitle) $(".heading span").textContent = subtitle;
+      const help = local
+        ? "Drag to orbit · Pick a landmark or tap a street"
+        : touched
+          ? "Tap a street · Tap reset to return to Vashi"
+          : "Pick a street · R to return to Vashi";
+      if ($(".hint").textContent !== help) $(".hint").textContent = help;
       const reach = orbit.radius * (1 + 0.26 * Math.max(0, 1 - a));
       const r = reach * Math.cos(angle);
+      const height = Math.max(reach * Math.sin(angle), local ? 62 : 182);
       cam = {
-        eye: [x - r * Math.sin(yaw), reach * Math.sin(angle), z - r * Math.cos(yaw)],
-        pitch: -angle,
+        eye: [x - r * Math.sin(yaw), height, z - r * Math.cos(yaw)],
+        center: [x, z],
+        pitch: -Math.atan2(height, r),
         yaw,
         roll: 0,
         fov: Math.max(0.521, 0.624 / a),
@@ -405,7 +548,7 @@ export function play(root) {
     terrain.render(cam, clock);
     if (walking) {
       if (cam.back > 0.52) player(p, clock, dt);
-      radar();
+      if (!mini.hidden) radar();
     } else markers(project, w, h);
   }
   const down = (k) => (keys.has(k) ? 1 : 0);
@@ -419,19 +562,31 @@ export function play(root) {
     const turn = down("ArrowRight") - down("ArrowLeft");
     const f = down("KeyW") - down("KeyS") + down("ArrowUp") - down("ArrowDown") + forward;
     const s = down("KeyD") - down("KeyA") + side;
-    if (!dirty && reduce && !turn && !f && !s && !p.speed) {
-      if (walking && t > remind) $(".hint").textContent = "";
+    const idle = p.air ? p.air.ready : !p.speed;
+    if (!dirty && reduce && !turn && !f && !s && idle) {
+      if (walking && !p.air?.ready && t > remind) $(".hint").textContent = "";
       return;
     }
     dirty = false;
     if (walking) {
-      p.yaw += turn * 2.15 * dt;
-      move(p, f, s, down("ShiftLeft") || down("ShiftRight") || (joy !== null && Math.hypot(f, s) > 0.91), dt);
+      const flying = !!p.air;
+      if (flying) p = fly(p, turn + s, f, holding(), dt);
+      else {
+        p.yaw += turn * 2.15 * dt;
+        const run = down("ShiftLeft") || down("ShiftRight") || (joy !== null && Math.hypot(f, s) > 0.91);
+        if (p.y !== undefined) walkRoof(p, f, s, run, dt);
+        else move(p, f, s, run, dt, canWalk);
+      }
+      if (flying !== !!p.air) {
+        pitch = 0.058;
+        landing = flying && !reduce ? { cam, remaining: 1 } : null;
+        ui();
+      }
     } else {
       orbit.yaw += turn * 1.43 * dt;
       const { yaw } = orbit;
-      orbit.x = clamp(orbit.x + dt * 113 * (Math.sin(yaw) * f + Math.cos(yaw) * s), limits[0], limits[2]);
-      orbit.z = clamp(orbit.z + dt * 113 * (Math.cos(yaw) * f - Math.sin(yaw) * s), limits[1], limits[3]);
+      orbit.x += dt * 113 * (Math.sin(yaw) * f + Math.cos(yaw) * s);
+      orbit.z += dt * 113 * (Math.cos(yaw) * f - Math.sin(yaw) * s);
     }
     if (dt > 0.042 && quality > 1) quality = Math.max(1, quality - 0.06);
     draw(dt);

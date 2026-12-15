@@ -6,7 +6,8 @@ import "../../../prototype/vashi/style.css";
 
 export const metadata: Metadata = {
   title: "Vashi District",
-  description: "Explore Vashi on foot around the station, Raghuleela Mall and Vishwaroop IT Park.",
+  description:
+    "Walk through Vashi or swing between rooftops around the station, Raghuleela Mall and Vishwaroop IT Park.",
   alternates: { canonical: "/play" },
   robots: { index: false },
 };

@@ -100,23 +100,18 @@ export function nearest(x, z) {
   }
   return { place: best, distance };
 }
+export function streetClear(x, z, solid = roofAt) {
+  return !solid(x, z) && !inMedian(x, z) && !entryBlocked(x, z);
+}
 export function walkable(x, z) {
-  return (
-    x >= limits[0] &&
-    x <= limits[2] &&
-    z >= limits[1] &&
-    z <= limits[3] &&
-    !roofAt(x, z) &&
-    !inMedian(x, z) &&
-    !entryBlocked(x, z)
-  );
+  return x >= limits[0] && x <= limits[2] && z >= limits[1] && z <= limits[3] && streetClear(x, z);
 }
 export function spawn(place = places[0]) {
   const [x, z] = place.point;
   const yaw = Math.atan2(place.aim[0] - x, place.aim[1] - z);
   return { x, z, yaw, facing: yaw, speed: 0, stride: 0, approach: place.approach };
 }
-export function move(p, forward, side, running, dt) {
+export function move(p, forward, side, running, dt, allowed = walkable) {
   const { yaw } = p;
   const speed = (running ? 11 : 4.7) / Math.max(1, Math.hypot(forward, side));
   const dx = (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed * dt;
@@ -128,11 +123,11 @@ export function move(p, forward, side, running, dt) {
   for (let i = 0; i < steps; i++) {
     const a = p.x + dx / steps,
       b = p.z + dz / steps;
-    if (walkable(a, b)) {
+    if (allowed(a, b)) {
       p.x = a;
       p.z = b;
-    } else if (walkable(a, p.z)) p.x = a;
-    else if (walkable(p.x, b)) p.z = b;
+    } else if (allowed(a, p.z)) p.x = a;
+    else if (allowed(p.x, b)) p.z = b;
   }
   const dist = Math.hypot(p.x - x, p.z - z);
   p.speed = dist / Math.max(0.001, dt);
@@ -142,7 +137,7 @@ export function move(p, forward, side, running, dt) {
     p.stride += dist * (running ? 1.45 : 2.17);
   }
 }
-export function streetCamera(p, pitch, distance) {
+export function streetCamera(p, pitch, distance, solid = roofAt) {
   const sin = Math.sin(p.yaw),
     cos = Math.cos(p.yaw);
   // Start the office walk over one shoulder so the steps remain visible.
@@ -150,14 +145,13 @@ export function streetCamera(p, pitch, distance) {
   const t = clamp(1 - p.stride / 22, 0, 1);
   const blend = t * t * (3 - 2 * t);
   const shift = ((p.approach?.offset ?? 0) * blend) / Math.max(distance, 0.001);
-  let back = distance;
-  for (let d = 0.15; d < distance; d += 0.22) {
+  let back = 0;
+  while (back < distance) {
+    const d = Math.min(back + 0.2, distance);
     const x = p.x + (cos * shift - sin) * d,
       z = p.z - (cos + sin * shift) * d;
-    if (roofAt(x, z) || entryBlocked(x, z, true)) {
-      back = Math.max(0.008, d - 0.21);
-      break;
-    }
+    if (solid(x, z) || entryBlocked(x, z, true)) break;
+    back = d;
   }
   const y = 1.41 + back * 0.12 + elevation(p.x, p.z);
   const offset = shift * back;

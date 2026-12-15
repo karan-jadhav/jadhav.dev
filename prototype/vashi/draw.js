@@ -9,6 +9,20 @@ export const cross = (a, b) => [
 ];
 export const unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// Test world-space boxes against the four sides of the camera cone.
+// Use the renderer's rolled basis so banking can't hide a visible corner.
+export function frustum(eye, fw, rt, up, horizontal, vertical) {
+  const x = mul(fw, horizontal),
+    y = mul(fw, vertical);
+  const planes = [add(x, rt), sub(x, rt), add(y, up), sub(y, up)];
+  return (cx, cy, cz, rx, ry, rz) => {
+    for (const [u, v, w] of planes) {
+      const extent = rx * Math.abs(u) + ry * Math.abs(v) + rz * Math.abs(w);
+      if ((cx - eye[0]) * u + (cy - eye[1]) * v + (cz - eye[2]) * w < -extent) return false;
+    }
+    return true;
+  };
+}
 export function mesh() {
   const data = [];
   function q(a, b, c, d, color, kind = 0) {
@@ -40,7 +54,7 @@ export function mesh() {
     q([a, t, f], [b, t, f], [b, t, k], [a, t, k], c);
     q([a, l, k], [b, l, k], [b, l, f], [a, l, f], c);
   }
-  function tube(a, b, r, t, c, n = 6) {
+  function tube(a, b, r, t, c, n = 6, kind = 0) {
     const d = unit(sub(b, a)),
       u = unit(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
       v = cross(u, d);
@@ -48,7 +62,7 @@ export function mesh() {
     for (let i = 1; i <= n; i++) {
       const angle = (2 * Math.PI * i) / n;
       const k = add(mul(u, Math.cos(angle)), mul(v, Math.sin(angle)));
-      q(add(a, mul(last, r)), add(a, mul(k, r)), add(b, mul(k, t)), add(b, mul(last, t)), c);
+      q(add(a, mul(last, r)), add(a, mul(k, r)), add(b, mul(k, t)), add(b, mul(last, t)), c, kind);
       last = k;
     }
   }
@@ -102,7 +116,7 @@ float noise(vec2 p){
 void main(){
  vec3 d=normalize(fw+rt*uv.x*lens.x+up*uv.y*lens.y);
  float y=d.y;
- vec3 sun=normalize(vec3(-.97,.129,.24));
+ vec3 sun=normalize(vec3(-.99,.129,.052));
  float l=distance(sun,d);
  vec3 c=mix(vec3(1.,.64,.49),vec3(.91,.395,.467),smoothstep(.045,.185,y));
  c=mix(c,vec3(.38,.252,.505),smoothstep(.12,.39,y));
@@ -122,7 +136,7 @@ void main(){
  if(y<-.046){
    float ripple=noise(vec2(d.x*78.,y*640.+clock*1.3));
    c=mix(vec3(.31,.24,.419),vec3(.987,.51,.417),(.3+.43*ripple)*exp(y*3.));
-   c+=vec3(1.,.73,.32)*exp(-abs(d.x+.97)*16.)*smoothstep(.42,.9,ripple);
+   c+=vec3(1.,.73,.32)*exp(-abs(d.x+.99)*16.)*smoothstep(.42,.9,ripple);
  }
  c=mix(c,vec3(.153,.105,.253),.72*smoothstep(40.,156.,eye.y));
  pixel=vec4(c+(.019*hash(gl_FragCoord.xy)-.009),1.);
@@ -134,21 +148,22 @@ layout(location=2)in vec3 tint;
 layout(location=3)in vec3 attr;
 layout(location=4)in vec4 placement;
 uniform bool repeated;
+uniform float nearPlane;
 out vec3 P,N,C;
-out vec2 uv;
+out vec2 uv,facade;
 flat out float kind;
 void main(){
  vec2 a=repeated?placement.zw:spin;
  mat2 rot=mat2(a.x,-a.y,a.y,a.x);
  P=pos;P.xz=rot*P.xz;P+=repeated?vec3(placement.x,0.,placement.y):offset;
- N=normal;N.xz=rot*N.xz;C=tint;kind=attr.x;uv=attr.yz;
+ facade=pos.xz; N=normal;N.xz=rot*N.xz;C=tint;kind=attr.x;uv=attr.yz;
  vec3 rel=P-eye;
  float depth=dot(fw,rel);
- gl_Position=vec4(vec2(dot(rt,rel),dot(up,rel))/lens, depth*1.00014-.26,depth);
+ gl_Position=vec4(vec2(dot(rt,rel),dot(up,rel))/lens, depth+2.*nearPlane*(depth/1900.-1.),depth);
 }`;
 const worldFS = `
 in vec3 P,N,C;
-in vec2 uv;
+in vec2 uv,facade;
 flat in float kind;
 uniform sampler2D signs,ground;
 uniform vec2 walker;
@@ -162,11 +177,11 @@ void main(){
  vec3 c=C*(vec3(.61,.554,.738)+vec3(.57,.472,.29)*lit+n.y*.12)+vec3(.035,.016,.074);
  if(kind==1.||kind==2.){
 
-   float h=dot(vec2(-N.z,N.x),P.xz);
+   float h=dot(vec2(-N.z,N.x),facade);
    vec2 tile=vec2(h/(kind==1.?2.55:2.9),P.y/3.25);
    vec2 t=fract(tile);
    vec2 id=floor(tile);
-   float rnd=hash(id+floor(dot(N.xz,P.xz)*2.));
+   float rnd=hash(id+floor(dot(N.xz,facade)*2.+.17)+floor(C.rg*12.+.5));
    vec2 f=abs(t-.5);
    float pane=kind==1.?step(f.x,.46)*step(f.y,.439):step(f.x,.27)*step(f.y,.283);
    vec3 glass=mix(vec3(.099,.074,.196),vec3(.49,.364,.594),.19+.52*t.y+.19*rnd);
@@ -176,7 +191,7 @@ void main(){
    if(rnd>.81)glass=mix(vec3(1.,.748,.44),vec3(1.,.45,.25),fract(rnd*100.))*(.76+.27*t.y);
    if(kind==1.){
      glass+=vec3(.04,.066,.136)*(.5+sky);
-     glass+=vec3(.41,.17,.082)*pow(max(0.,dot(reflect(ray,n),normalize(vec3(-.97,.129,.24)))),12.);
+     glass+=vec3(.41,.17,.082)*pow(max(0.,dot(reflect(ray,n),normalize(vec3(-.99,.129,.052)))),12.);
 
      glass*=.81+.19*step(.016,abs(t.x-.55));
      c*=.8;
@@ -189,7 +204,7 @@ void main(){
    // Continuous glazing. Dark silhouettes near the horizon give way to
    // peach and blue reflections as the camera looks up the office tower.
    vec3 r=reflect(ray,n);
-   vec2 tile=vec2(dot(vec2(-N.z,N.x),P.xz)/1.54,P.y/2.16);
+   vec2 tile=vec2(dot(vec2(-N.z,N.x),facade)/1.54,P.y/2.16);
    vec2 t=abs(fract(tile)-.5);
    float hue=hash(floor(tile));
    float roof=.09+.19*hash(floor(r.xz*12.));
@@ -197,7 +212,7 @@ void main(){
    float high=smoothstep(.09,.63,r.y);
    vec3 glass=mix(C*.45,vec3(.85,.49,.44),skyline*.63);
    glass=mix(glass,C*vec3(.76,.95,1.08),high);
-   glass+=vec3(.4,.14,.05)*pow(max(0.,dot(r,normalize(vec3(-.97,.13,.24)))),15.);
+   glass+=vec3(.4,.14,.05)*pow(max(0.,dot(r,normalize(vec3(-.99,.13,.052)))),15.);
    glass+=vec3(.14,.15,.16)*(hue-.45);
    glass*=.67+.33*smoothstep(0.,12.,P.y);
    float seam=max(smoothstep(.473,.495,t.x),smoothstep(.481,.495,t.y));
@@ -235,6 +250,8 @@ void main(){
      vec2 coord=abs(uv-.5);
      c*=.46+.54*smoothstep(.31,.50,max(coord.x,coord.y));
    }
+ }
+ if(kind==4.||kind==5.||(kind==0.&&P.y<.1&&abs(n.y)>.99)){
    vec2 d=P.xz-walker;
    c*=1.-.51*exp(-dot(d,d)*3.);
    vec2 projected=vec2(d.x-.62,d.y+.2*d.x);
@@ -242,10 +259,10 @@ void main(){
  }
  if(dist<7.)c+=vec3(1.,.53,.225)*pow(1.-abs(dot(n,ray)),3.1)*smoothstep(-.15,.55,n.z+.26)*.72;
  float fog=1.-exp(-max(0.,dist-25.-eye.y*1.32)*mix(.0037,.00145,smoothstep(8.,154.,eye.y)));
- c=mix(c,vec3(.108,.084,.22),smoothstep(590.,705.,max(abs(P.x),abs(P.z)))*.82);
- float haze=pow(max(0.,dot(ray,normalize(vec3(-.97,.129,.24)))),12.);
+ fog=max(fog,smoothstep(400.,620.,dist)*(1.-smoothstep(120.,240.,eye.y)));
+ float haze=pow(max(0.,dot(ray,normalize(vec3(-.99,.129,.052)))),12.);
  vec3 mist=mix(vec3(.596,.368,.51),vec3(1.,.59,.451),haze);
- c=mix(c,mist,fog*.9);
+ c=mix(c,mist,fog*.94);
  c+=vec3(.066,.019,.01)*haze;
  pixel=vec4(c,1.);
 }`;
@@ -319,6 +336,7 @@ export function renderer(canvas) {
       "walker",
       "ground",
       "repeated",
+      "nearPlane",
     ])
       u[key] = gl.getUniformLocation(p, key);
     return { p, u };
@@ -350,9 +368,11 @@ export function renderer(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.data), usage);
     b.count = m.data.length / 12;
   }
+  let originX = 0,
+    originZ = 0;
   function draw(b, x = 0, y = 0, z = 0, angle = 0) {
     gl.uniform2f(city.u.spin, Math.cos(angle), Math.sin(angle));
-    gl.uniform3f(city.u.offset, x, y, z);
+    gl.uniform3f(city.u.offset, x - originX, y, z - originZ);
     bindGeometry(b);
     gl.drawArrays(gl.TRIANGLES, 0, b.count);
   }
@@ -369,7 +389,14 @@ export function renderer(canvas) {
   function instances(b, values) {
     gl.uniform1i(city.u.repeated, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, placements);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.DYNAMIC_DRAW);
+    const relative = new Float32Array(values.length);
+    for (let i = 0; i < values.length; i += 4) {
+      relative[i] = values[i] - originX;
+      relative[i + 1] = values[i + 1] - originZ;
+      relative[i + 2] = values[i + 2];
+      relative[i + 3] = values[i + 3];
+    }
+    gl.bufferData(gl.ARRAY_BUFFER, relative, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(4);
     gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 16, 0);
     gl.vertexAttribDivisor(4, 1);
@@ -378,17 +405,22 @@ export function renderer(canvas) {
     gl.disableVertexAttribArray(4);
     gl.uniform1i(city.u.repeated, 0);
   }
-  function frame({ eye, yaw, pitch, roll, fov }, time, w, h, walker) {
+  let visible;
+  function frame({ eye, yaw, pitch, roll, fov, center }, time, w, h, walker) {
+    // Subtract a nearby origin in double precision, before packing GPU floats.
+    originX = Math.round(eye[0] / 4096) * 4096;
+    originZ = Math.round(eye[2] / 4096) * 4096;
     const fw = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const side = unit(cross([0, 1, 0], fw));
     const rt = add(mul(side, Math.cos(roll)), mul(cross(fw, side), Math.sin(roll)));
     const up = cross(fw, rt);
     const aspect = w / h;
+    visible = frustum(eye, fw, rt, up, fov * aspect, fov);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     function bind({ p, u }) {
       gl.useProgram(p);
-      gl.uniform3fv(u.eye, eye);
+      gl.uniform3f(u.eye, eye[0] - originX, eye[1], eye[2] - originZ);
       gl.uniform3fv(u.rt, rt);
       gl.uniform3fv(u.up, up);
       gl.uniform3fv(u.fw, fw);
@@ -400,8 +432,9 @@ export function renderer(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
     bind(city);
+    gl.uniform1f(city.u.nearPlane, center ? 3.0 : 0.13);
     gl.uniform1i(city.u.ground, 1);
-    gl.uniform2f(city.u.walker, walker.x, walker.z);
+    gl.uniform2f(city.u.walker, walker.y > 2 ? 1000 : walker.x - originX, walker.z - originZ);
     return (point) => {
       const rel = sub(point, eye),
         z = dot(rel, fw);
@@ -417,5 +450,16 @@ export function renderer(canvas) {
     gl.deleteBuffer(placements);
     gl.deleteVertexArray(vao);
   }
-  return { frame, draw, instances, upload, update, surface, dispose };
+  return {
+    frame,
+    draw,
+    instances,
+    upload,
+    update,
+    surface,
+    dispose,
+    get visible() {
+      return visible;
+    },
+  };
 }
