@@ -368,7 +368,7 @@
 }
 .past div,
 .selected-notes a,
-.playground button {
+.playground :is(button, a) {
   display: flex;
   align-items: baseline;
   gap: 1em;
@@ -453,25 +453,31 @@
   margin-top: 1.23em;
   max-width: 19em;
 }
-.playground button {
+.playground :is(button, a) {
   width: 100%;
   align-items: center;
   gap: 0.8em;
   padding: 0.87em 0;
+  text-decoration: none;
+  color: inherit;
 }
 .playground svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   width: 1.43em;
   height: 1.43em;
   color: var(--accent);
   stroke-width: 1.45;
 }
-.playground button::after {
+.playground :is(button, a)::after {
   content: "→";
   margin-left: auto;
   color: var(--accent);
   transition: translate 0.3s;
 }
-.playground button:hover::after {
+.playground :is(button, a):hover::after {
   translate: -5px 0;
 }
 #profile section:not([hidden]):not(.timed) {

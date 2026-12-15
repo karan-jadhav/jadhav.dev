@@ -51,6 +51,18 @@ The chart in Work and the light above the creek use the same fictional series fr
 
 ### Optional scenes
 
+**Walk or swing through Vashi** opens `/play` in a separate document. The homepage links to it with a plain anchor so it doesn't prefetch the map or renderer. For offline use, keep `build/vashi.html` beside `build/karan-jadhav.html`. This scene requires WebGL 2.
+
+Drag to orbit, scroll to zoom, and select a landmark or pick a street and choose **Walk here**. Use WASD to walk, Shift to run, and drag to look around. Touch screens have a joystick. M toggles the map and R resets the view.
+
+Choose **Swing** or open `/play#swing` to start on a high-rise avenue east of Vashi. Hold Space or the on-screen **Swing** button to catch successive rooftops. Use A/D, the arrow keys, a drag or the joystick to turn. W pumps the swing and S slows it down. Let go during the climb to carry your momentum upward. Press W in free fall to dive. Land on a street or roof to walk, then hold again to launch.
+
+**Skyline** is a fictional extension around the mapped district. It generates 144-metre blocks from their grid coordinates. The 3D scene, collision checks, anchor selection and mini-map share the same footprints. A fixed cache reuses rendering buffers as the player moves, and returning to a block produces the same streets. Use M to see the local map or R to return to the Vashi overview.
+
+Direct links to street level use `/play#station`, `/play#vishwaroop`, `/play#raghuleela`, `/play#inorbit` or `/play#four-points`. The station forecourt, retail frontage and road furniture are hand-built approximations. The scene does not fetch imagery or map tiles. The street axes in `prototype/vashi/streets.mjs` align the painted roads, raised shop steps, planting and pedestrian crossings with the map.
+
+The local map in `public/vashi-map.json` is adapted from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coordinates are metres east and north of the origin recorded in the file. The art, traffic and missing floor counts are estimates. To refresh the geometry, download the XML extract for the bounds in `scripts/extract-vashi.py` and run `uv run scripts/extract-vashi.py district.osm`. Check entrances against the updated footprints with `node --test prototype/vashi/*.test.mjs` and inspect landmark signs after any change to wall order.
+
 Explore opens **Next Stop, Home**. With WebGL 2 it also opens the city views and room. The `#city`, `#desk`, `#codex`, `#loop` and `#train` fragments open these scenes directly. Escape backs out of a scene. The Portfolio button returns to the last portfolio section.
 
 Select **Codex** at the desk to watch Karan type and hear the exchange. The gold and blue waveform buttons replay Karan and Codex individually. **Skip** reveals the choices immediately. Muted playback keeps the same pacing, and paused or reduced motion shows the complete exchange. Run `node --test prototype/dialogue.test.mjs` to check the sequence and, with FFprobe installed, the gap between recordings.

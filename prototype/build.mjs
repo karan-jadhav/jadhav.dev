@@ -84,6 +84,7 @@ for (const inline of [false, true]) {
   const name = "karan-jadhav" + (inline ? ".inline" : "") + ".html";
   const style = (inline ? "" : full) + fonts + portableStyles + paper;
   const file = html
+    .replace('href="/play"', 'href="vashi.html"')
     .replace(
       "</main>",
       '<div class="paper-title" aria-hidden="true"><div class="article-title"></div></div></main>',
@@ -97,3 +98,6 @@ for (const inline of [false, true]) {
   console.log(fileURLToPath(story));
   console.log(fileURLToPath(target));
 }
+
+// Keep the game in its own document even in the offline edition.
+await import("./vashi/build.mjs");
